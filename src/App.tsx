@@ -42,7 +42,11 @@ function displayValue(value: unknown): string {
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "The ArcGIS request failed.";
+  if (error && typeof error === "object" && "message" in error) {
+    const message = error.message;
+    if (typeof message === "string" && message) return message;
+  }
+  return "The ArcGIS request failed.";
 }
 
 export default function App() {
@@ -236,7 +240,8 @@ export default function App() {
               <>
                 <h2>Connection needs attention</h2>
                 <p role="alert">{connection.message}</p>
-                <p>Check the layer URL, sharing permissions, and field names.</p>
+                <p>Check the OAuth client ID, layer URL, sharing permissions, and field names.</p>
+                <button type="button" onClick={() => window.location.reload()}>Retry connection</button>
               </>
             )}
           </section>
