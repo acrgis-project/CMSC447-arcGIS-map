@@ -6,6 +6,8 @@ import identityManager from "@arcgis/core/identity/IdentityManager.js";
 import OAuthInfo from "@arcgis/core/identity/OAuthInfo.js";
 import FeatureLayer from "@arcgis/core/layers/FeatureLayer.js";
 import OpenStreetMapLayer from "@arcgis/core/layers/OpenStreetMapLayer.js";
+import SimpleRenderer from "@arcgis/core/renderers/SimpleRenderer.js";
+import SimpleFillSymbol from "@arcgis/core/symbols/SimpleFillSymbol.js";
 import MapView from "@arcgis/core/views/MapView.js";
 
 const layerUrl = import.meta.env.VITE_ARCGIS_LAYER_URL?.trim();
@@ -118,7 +120,16 @@ export default function App() {
       }
       if (disposed) return;
 
-      const layer = new FeatureLayer({ url: featureUrl, outFields: ["*"] });
+      const layer = new FeatureLayer({
+        url: featureUrl,
+        outFields: ["*"],
+        renderer: new SimpleRenderer({
+          symbol: new SimpleFillSymbol({
+            color: [0, 121, 110, 0.25],
+            outline: { color: [0, 90, 80], width: 1.5 },
+          }),
+        }),
+      });
       map.add(layer);
       await layer.load();
       await view.when();
