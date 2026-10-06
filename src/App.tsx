@@ -1,17 +1,30 @@
 import { useEffect, useRef, useState } from "react";
 import Basemap from "@arcgis/core/Basemap.js";
 import ArcGISMap from "@arcgis/core/Map.js";
+import esriRequest from "@arcgis/core/request.js";
+import identityManager from "@arcgis/core/identity/IdentityManager.js";
+import OAuthInfo from "@arcgis/core/identity/OAuthInfo.js";
 import FeatureLayer from "@arcgis/core/layers/FeatureLayer.js";
 import OpenStreetMapLayer from "@arcgis/core/layers/OpenStreetMapLayer.js";
 import MapView from "@arcgis/core/views/MapView.js";
 
 const layerUrl = import.meta.env.VITE_ARCGIS_LAYER_URL?.trim();
+const clientId = import.meta.env.VITE_ARCGIS_CLIENT_ID?.trim();
+const portalUrl = "https://www.arcgis.com";
 const trackingField = import.meta.env.VITE_ARCGIS_TRACKING_FIELD?.trim() || "SWM_Tracki";
 const typeField = import.meta.env.VITE_ARCGIS_TYPE_FIELD?.trim() || "Facility_T";
 const nameField = import.meta.env.VITE_ARCGIS_NAME_FIELD?.trim();
 
+if (clientId) {
+  identityManager.registerOAuthInfos([
+    new OAuthInfo({ appId: clientId, portalUrl, popup: false }),
+  ]);
+}
+
 type Connection =
   | { state: "unconfigured" }
+  | { state: "auth-unconfigured" }
+  | { state: "signed-out" }
   | { state: "loading" }
   | { state: "connected"; count: number; geometryType: string }
   | { state: "error"; message: string };
@@ -35,9 +48,28 @@ function errorMessage(error: unknown): string {
 export default function App() {
   const mapNode = useRef<HTMLDivElement>(null);
   const [connection, setConnection] = useState<Connection>(
-    layerUrl ? { state: "loading" } : { state: "unconfigured" },
+    !layerUrl
+      ? { state: "unconfigured" }
+      : clientId
+        ? { state: "loading" }
+        : { state: "auth-unconfigured" },
   );
   const [facility, setFacility] = useState<Facility | null>(null);
+
+  async function signIn() {
+    setConnection({ state: "loading" });
+    try {
+      await identityManager.getCredential(`${portalUrl}/sharing`);
+      window.location.reload();
+    } catch (error) {
+      setConnection({ state: "error", message: errorMessage(error) });
+    }
+  }
+
+  function signOut() {
+    identityManager.destroyCredentials();
+    window.location.reload();
+  }
 
   useEffect(() => {
     if (!mapNode.current) return;
@@ -57,7 +89,24 @@ export default function App() {
     async function connectLayer() {
       if (!layerUrl) return;
 
-      const layer = new FeatureLayer({ url: layerUrl, outFields: ["*"] });
+      let featureUrl = layerUrl.replace(/\/$/, "");
+      if (/\/FeatureServer$/i.test(featureUrl)) {
+        const response = await esriRequest(featureUrl, { responseType: "json" });
+        const service = response.data as { layers?: Array<{ id: number; name: string }> };
+        const layers = service.layers ?? [];
+        if (layers.length !== 1) {
+          const names = layers.map((layer) => `${layer.name} (${layer.id})`).join(", ");
+          throw new Error(
+            layers.length === 0
+              ? "The service has no feature layers."
+              : `This service has multiple layers: ${names}. Set the URL to the BMP sublayer.`,
+          );
+        }
+        featureUrl += `/${layers[0].id}`;
+      }
+      if (disposed) return;
+
+      const layer = new FeatureLayer({ url: featureUrl, outFields: ["*"] });
       map.add(layer);
       await layer.load();
       await view.when();
@@ -112,9 +161,25 @@ export default function App() {
       });
     }
 
-    void connectLayer().catch((error: unknown) => {
-      if (!disposed) setConnection({ state: "error", message: errorMessage(error) });
-    });
+    async function initialize() {
+      if (!layerUrl || !clientId) return;
+
+      try {
+        await identityManager.checkSignInStatus(`${portalUrl}/sharing`);
+      } catch {
+        if (!disposed) setConnection({ state: "signed-out" });
+        return;
+      }
+      if (disposed) return;
+
+      try {
+        await connectLayer();
+      } catch (error) {
+        if (!disposed) setConnection({ state: "error", message: errorMessage(error) });
+      }
+    }
+
+    void initialize();
 
     return () => {
       disposed = true;
@@ -144,13 +209,27 @@ export default function App() {
                 <p>The map background alone does not mean the facility data is connected.</p>
               </>
             )}
-            {connection.state === "loading" && <p>Checking the ArcGIS layer…</p>}
+            {connection.state === "auth-unconfigured" && (
+              <>
+                <h2>ArcGIS sign-in setup needed</h2>
+                <p>This BMP service is private. Register an ArcGIS Online OAuth app with <code>http://localhost:5173/</code> as its redirect URL, then add its client ID to <code>VITE_ARCGIS_CLIENT_ID</code> in <code>.env</code>.</p>
+              </>
+            )}
+            {connection.state === "signed-out" && (
+              <>
+                <h2>Sign in to view facilities</h2>
+                <p>Use your ArcGIS organization account to open the private BMP layer.</p>
+                <button type="button" onClick={() => void signIn()}>Sign in with ArcGIS</button>
+              </>
+            )}
+            {connection.state === "loading" && <p>Checking ArcGIS sign-in and layer access…</p>}
             {connection.state === "connected" && (
               <>
                 <h2>Layer connected</h2>
                 <p>{connection.count} facilities reported by the service.</p>
                 <p>Geometry: {connection.geometryType}</p>
                 <p>Click a facility shape to inspect it.</p>
+                <button type="button" onClick={signOut}>Sign out</button>
               </>
             )}
             {connection.state === "error" && (
