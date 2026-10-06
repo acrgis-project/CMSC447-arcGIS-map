@@ -44,7 +44,12 @@ function displayValue(value: unknown): string {
 function errorMessage(error: unknown): string {
   if (error && typeof error === "object" && "message" in error) {
     const message = error.message;
-    if (typeof message === "string" && message) return message;
+    if (typeof message === "string" && message) {
+      if (message.includes("You do not have access to this resource")) {
+        return "ArcGIS sign-in worked, but this account cannot access the stormwater layer. Check the layer owner and sharing settings in ArcGIS.";
+      }
+      return message;
+    }
   }
   return "The ArcGIS request failed.";
 }
@@ -95,7 +100,10 @@ export default function App() {
 
       let featureUrl = layerUrl.replace(/\/$/, "");
       if (/\/FeatureServer$/i.test(featureUrl)) {
-        const response = await esriRequest(featureUrl, { responseType: "json" });
+        const response = await esriRequest(featureUrl, {
+          query: { f: "json" },
+          responseType: "json",
+        });
         const service = response.data as { layers?: Array<{ id: number; name: string }> };
         const layers = service.layers ?? [];
         if (layers.length !== 1) {
@@ -240,8 +248,8 @@ export default function App() {
               <>
                 <h2>Connection needs attention</h2>
                 <p role="alert">{connection.message}</p>
-                <p>Check the OAuth client ID, layer URL, sharing permissions, and field names.</p>
                 <button type="button" onClick={() => window.location.reload()}>Retry connection</button>
+                <button type="button" onClick={signOut}>Clear app sign-in</button>
               </>
             )}
           </section>
