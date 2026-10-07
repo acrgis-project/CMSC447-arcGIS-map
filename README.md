@@ -1,6 +1,6 @@
 # UMBC Stormwater Map
 
-This read-only app displays the published stormwater layers from ArcGIS Online. It shows BMP details when a facility is selected. The repository does not contain the GIS data or substitute sample facilities for a live connection.
+These changes show BMP details when a facility is selected. The repository does not contain the GIS data, this has to be granted by ArcGIS from teh .env file that Abdala and Seamus have.
 
 Stories 1.2 and 1.3 are complete in this branch. Story 1.4 search is still a TODO.
 
