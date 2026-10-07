@@ -1,6 +1,10 @@
 # UMBC Stormwater Map
 
-This is the first, read-only slice of the app. It displays a campus map and, once configured, the real BMP feature layer from ArcGIS Online. The repository does not contain the GIS data or substitute sample facilities for a live connection.
+This read-only app displays the published stormwater layers from ArcGIS Online. It shows BMP details when a facility is selected. The repository does not contain the GIS data or substitute sample facilities for a live connection.
+
+Stories 1.2 and 1.3 are complete in this branch. Story 1.4 search is still a TODO.
+
+See [development notes](docs/development.md) for the folder layout and local setup.
 
 ## Planned architecture
 

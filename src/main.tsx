@@ -1,3 +1,4 @@
+// This file starts the React app and loads its styles.
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "@arcgis/core/assets/esri/themes/light/main.css";

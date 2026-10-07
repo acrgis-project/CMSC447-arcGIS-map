@@ -1,3 +1,4 @@
+# This file builds the Node image used to run the app in Docker.
 FROM node:22-alpine
 
 WORKDIR /app
