@@ -5,6 +5,7 @@ import OAuthInfo from "@arcgis/core/identity/OAuthInfo.js";
 import type FeatureLayer from "@arcgis/core/layers/FeatureLayer.js";
 import FacilityDetails from "./components/FacilityDetails";
 import LayerControls from "./components/LayerControls";
+import SearchFacility from "./components/SearchFacility";
 import { facilityFromGraphic, getFacilityFields, type Facility } from "./gis/facilities";
 import { loadMapLayers, type MapLayerItem } from "./gis/layers";
 import { createMap, listenForBmpSelection } from "./gis/map";
@@ -90,6 +91,18 @@ export default function App() {
     for (const item of mapLayers.current) item.layer.visible = visible;
     if (!visible) clearSelection.current();
     setLayers([...mapLayers.current]);
+  }
+
+  function search() {
+    let input = document.getElementById("search-field").value;
+    if (!input) return;
+    console.log(input);
+    let fields = getFacilityFields(bmpLayer.current);
+    console.log(fields);
+    //TODO Currently unsure how to access individual facility from the fields variable
+    //Plan: Right now try to get it to return the field with the name given in the search bar
+    //Later, show a list beneath the search bar to show all options that fit what have been typed in
+    //This could use a proper search algorithm if BMPs are sorted already in the database.
   }
 
   // Build the map once, then connect layers after ArcGIS sign-in succeeds.
@@ -227,6 +240,10 @@ export default function App() {
         <section className="map-panel" aria-label="Campus stormwater map">
           <div ref={mapNode} className="map-view" />
         </section>
+
+        <SearchFacility
+          searchFacility={search}
+        />
       </main>
     </div>
   );
