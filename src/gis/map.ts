@@ -24,6 +24,7 @@ export function createMap(container: HTMLDivElement) {
     background: { color: [248, 250, 248] },
   });
 
+  view.ui.move("zoom", "top-right");
   return { map, view };
 }
 
@@ -37,7 +38,7 @@ export async function listenForBmpSelection(
   const layerView = await view.whenLayerView(bmpLayer);
   view.highlights.push(new HighlightOptions({
     name: "selected-bmp",
-    color: new Color("#f1c40f"),
+    color: new Color("#fdb515"),
     haloOpacity: 1,
     fillOpacity: 0.4,
   }));

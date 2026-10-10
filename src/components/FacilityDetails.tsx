@@ -16,11 +16,18 @@ export default function FacilityDetails({ facility }: Props) {
             <dt>BMP ID</dt><dd>{facility.bmpId}</dd>
             <dt>BMP Name</dt><dd>{facility.bmpName}</dd>
             <dt>Type</dt><dd>{facility.type}</dd>
-            <dt>Tracking</dt><dd>{facility.trackingNumber}</dd>
+            <dt>SWM number</dt><dd>{facility.trackingNumber}</dd>
           </dl>
         </>
       ) : (
-        <p>Click a BMP shape on the map to see its details.</p>
+        <div className="empty-details">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <path d="M24 41s13-12 13-23a13 13 0 0 0-26 0c0 11 13 23 13 23Z" /><circle cx="24" cy="18" r="4" />
+          </svg>
+          <h2>Explore a facility</h2>
+          <p>Search above or select a BMP shape on the map to see its details here.</p>
+          <span className="detail-preview">BMP ID · Facility type · SWM number</span>
+        </div>
       )}
     </section>
   );

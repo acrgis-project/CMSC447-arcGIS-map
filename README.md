@@ -1,10 +1,16 @@
 # UMBC Stormwater Map
 
-These changes show BMP details when a facility is selected. The repository does not contain the GIS data, this has to be granted by ArcGIS from teh .env file that Abdala and Seamus have.
+The app shows the published BMP facility layer, lets us filter by facility type, search for facilities, and show details when a BMP is selected. The GIS data stays in ArcGIS. Access depends on the user's ArcGIS account; `.env` holds the service URL, OAuth client ID, and field mappings.
 
-Stories 1.2 and 1.3 are complete in this branch. Story 1.4 search is still a TODO.
+Stories 1.2 through 1.5 are complete in this branch (SCRUM 82 and SCRUM 83 cover facility search and the responsive map UI). Search by BMP ID is working. Asset tag search is supported when the field is available, but its exact ArcGIS field name still needs confirmation.
 
 See [development notes](docs/development.md) for the folder layout and local setup.
+The [project guide](docs/project-structure.md) explains every folder, the search flow, and where to add code.
+The [beginner guide](docs/beginner-guide.md) explains how the files, variables, and ArcGIS connection work, and compares the current app with the SRS.
+
+The UI uses UMBC's official logo and black/gold colors. Phones and tablets use a map that fills the workspace, floating search and type controls, and a collapsible facility panel. Selecting a facility shows a compact summary first. The panel moves to the left in landscape. Campus view returns to the BMP facilities after zooming or panning.
+
+See [adding features](docs/adding-features.md) before starting another story.
 
 ## Planned architecture
 
