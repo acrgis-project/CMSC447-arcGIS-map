@@ -10,8 +10,6 @@ The [beginner guide](docs/beginner-guide.md) explains how the files, variables, 
 
 The UI uses UMBC's official logo and black/gold colors. Phones and tablets use a map that fills the workspace, floating search and type controls, and a collapsible facility panel. Selecting a facility shows a compact summary first. The panel moves to the left in landscape. Campus view returns to the BMP facilities after zooming or panning.
 
-See [adding features](docs/adding-features.md) before starting another story.
-
 ## Planned architecture
 
 React and the ArcGIS Maps SDK will display facilities. A later Express API and PostgreSQL database will handle inspections, user roles, and reports. ArcGIS will own facility geometry. We will define stable facility IDs and how updates flow before adding writes.
