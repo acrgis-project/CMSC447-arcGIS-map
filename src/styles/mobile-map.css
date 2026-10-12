@@ -1,0 +1,285 @@
+/* Shared panel controls. The map itself is mounted once at every screen size. */
+.map-tools {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.map-tools .type-filter {
+  flex: 1;
+}
+.map-toolbar {
+  grid-template-columns: minmax(0, 1fr) 420px;
+}
+.campus-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 23px;
+  min-height: 58px;
+  background: white;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.campus-button svg {
+  width: 18px;
+  height: 18px;
+}
+.campus-button:hover {
+  background: #fff3cd;
+}
+.map-dock {
+  display: block;
+  align-self: start;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--umbc-gold);
+  border-radius: 12px;
+  background: white;
+}
+.dock-toggle {
+  display: none;
+}
+.dock-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.dock-tabs button {
+  flex: 1;
+  background: #f3f3ee;
+}
+.dock-tabs button[aria-pressed="true"] {
+  background: var(--umbc-gold);
+}
+.dock-content .panel {
+  border: 0;
+  border-radius: 0;
+}
+
+/* Phones, tablets, and larger touch screens use a map that fills the screen. */
+@media (max-width: 1180px), (hover: none) and (pointer: coarse) {
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .site-header {
+    flex-shrink: 0;
+    gap: 16px;
+    min-height: 62px;
+    padding: calc(10px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+    border-bottom-width: 3px;
+  }
+  .umbc-logo {
+    width: 105px;
+  }
+  .site-title {
+    padding-left: 16px;
+  }
+  .site-title h1 {
+    font-size: 17px;
+    margin-top: 3px;
+  }
+  .site-title .eyebrow {
+    font-size: 9px;
+  }
+  .header-caption, .workspace-heading {
+    display: none;
+  }
+  .workspace {
+    position: relative;
+    display: block;
+    flex: 1;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .map-panel {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+  .map-toolbar {
+    position: absolute;
+    top: 12px;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    pointer-events: none;
+  }
+  .map-toolbar > * {
+    pointer-events: auto;
+  }
+  .facility-search {
+    width: 100%;
+  }
+  .map-toolbar .control-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .facility-search .control-hint {
+    display: none;
+  }
+  .map-toolbar .error-message {
+    display: block;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: white;
+  }
+  .search-bar {
+    min-height: 54px;
+    box-shadow: 0 3px 16px #00000024;
+    border-radius: 14px;
+  }
+  .search-submit {
+    padding-inline: 14px;
+  }
+  .search-results {
+    top: calc(100% + 8px);
+  }
+  .map-tools {
+    width: 100%;
+    gap: 8px;
+  }
+  .map-tools .type-filter {
+    flex: 0 1 280px;
+    min-width: 0;
+  }
+  .type-filter select, .campus-button {
+    min-height: 44px;
+    border-radius: 22px;
+    box-shadow: 0 2px 8px #00000020;
+    font-size: 13px;
+  }
+  .type-filter select {
+    padding-block: 8px;
+  }
+  .campus-button {
+    margin: 0;
+    flex-shrink: 0;
+    padding-inline: 14px;
+  }
+
+  /* The summary leaves the map visible. Details scroll inside the open panel. */
+  .map-dock {
+    position: absolute;
+    z-index: 4;
+    left: 50%;
+    /* Leave the basemap credits visible below the panel. */
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    width: min(680px, calc(100% - 24px));
+    transform: translateX(-50%);
+    border-radius: 20px;
+    box-shadow: 0 -3px 24px #00000024;
+  }
+  .dock-toggle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 90px;
+    padding: 25px 18px 16px;
+    background: white;
+    text-align: left;
+  }
+  .dock-toggle:hover {
+    background: #faf9f4;
+  }
+  .dock-grip {
+    position: absolute;
+    top: 9px;
+    left: calc(50% - 18px);
+    width: 36px;
+    height: 4px;
+    border-radius: 4px;
+    background: #d1d0c7;
+  }
+  .dock-summary {
+    display: grid;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+  }
+  .dock-title, .dock-subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dock-title {
+    font-size: 16px;
+  }
+  .dock-subtitle {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .dock-action {
+    color: #665022;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .dock-content {
+    display: none;
+    max-height: min(50dvh, 440px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .is-expanded .dock-content {
+    display: block;
+  }
+  .dock-tabs {
+    position: sticky;
+    top: 0;
+    background: white;
+    padding-top: 6px;
+  }
+  .empty-details {
+    padding-top: 8px;
+  }
+  .empty-details svg, .detail-preview {
+    display: none;
+  }
+
+  /* A side panel leaves more map space on a tablet or phone held sideways. */
+  @media (orientation: landscape) and (min-width: 700px) {
+    .map-toolbar {
+      right: auto;
+      width: 380px;
+    }
+    .map-dock {
+      left: max(12px, env(safe-area-inset-left));
+      width: 380px;
+      transform: none;
+    }
+    .dock-content {
+      max-height: min(50dvh, max(72px, calc(100dvh - 290px)));
+    }
+  }
+  @media (max-width: 600px) {
+    .map-dock {
+      left: 0;
+      width: 100%;
+      transform: none;
+      border-radius: 22px 22px 0 0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  }
+}

@@ -1,0 +1,78 @@
+/* Shared colors and controls; the other style files cover each part of the page. */
+@import "./styles/layout.css";
+@import "./styles/search.css";
+@import "./styles/panels.css";
+@import "./styles/mobile-map.css";
+
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #202020;
+  background: #f5f5f2;
+  font-synthesis: none;
+  --umbc-gold: #fdb515;
+  --umbc-black: #000000;
+  --border: #deded8;
+  --muted: #62625d;
+  --surface: #ffffff;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button, input, select {
+  font: inherit;
+}
+button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--umbc-gold);
+  color: var(--umbc-black);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+button:hover {
+  background: #efaa0c;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid #956100;
+  outline-offset: 3px;
+}
+.eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.control-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.control-hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.error-message {
+  color: #a62126;
+}
+.text-button {
+  background: #efefea;
+  color: #333;
+}
+.text-button:hover {
+  background: #e1e1d9;
+}

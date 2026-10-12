@@ -1,0 +1,101 @@
+/* Desktop header and map workspace. Touch layouts are in mobile-map.css. */
+.site-header {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  min-height: 88px;
+  padding: 18px 28px;
+  border-bottom: 4px solid var(--umbc-gold);
+  background: var(--umbc-black);
+  color: white;
+}
+.umbc-logo {
+  display: block;
+  width: 154px;
+  height: auto;
+  flex-shrink: 0;
+}
+.site-title {
+  padding-left: 26px;
+  border-left: 1px solid #444;
+}
+.site-title .eyebrow {
+  color: var(--umbc-gold);
+  font-size: 10px;
+}
+.site-title h1 {
+  margin: 5px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+.header-caption {
+  margin-left: auto;
+  max-width: 200px;
+  color: #bfbfbf;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  width: 100%;
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: 26px 28px;
+}
+.workspace-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.workspace-heading h2 {
+  margin: 7px 0 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+.map-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.map-key > span {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid #004c50;
+  background: #00717660;
+  border-radius: 2px;
+}
+.map-toolbar {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+}
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.map-panel {
+  height: max(480px, calc(100dvh - 284px));
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #d2d5cd;
+  border-radius: 12px;
+  background: #e9eee6;
+}
+.map-view {
+  width: 100%;
+  height: 100%;
+}
+
