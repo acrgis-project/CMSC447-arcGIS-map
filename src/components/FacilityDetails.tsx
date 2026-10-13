@@ -2,24 +2,46 @@
 import type { Facility } from "../gis/facilities";
 
 // A null facility means no BMP is selected yet.
-type Props = { facility: Facility | null };
+type Props = { 
+  facility: Facility | null 
+};
 
 // Show the selected BMP fields, or a short prompt when nothing is selected.
 export default function FacilityDetails({ facility }: Props) {
+  
+  // Use the BMP ID as the heading when the name is missing.
+  const title = facility
+    ? facility.bmpName === "Not available"
+      ? facility.bmpId
+      : facility.bmpName
+    : "";
+
   return (
     <section className="panel facility-panel">
       <p className="eyebrow">Selected facility</p>
       {facility ? (
         <>
-          <h2>{facility.bmpName === "Not available" ? facility.trackingNumber : facility.bmpName}</h2>
+          <h2>{title}</h2>
           <dl>
-            <dt>BMP ID</dt><dd>{facility.bmpId}</dd>
-            <dt>BMP Name</dt><dd>{facility.bmpName}</dd>
-            <dt>Type</dt><dd>{facility.type}</dd>
-            <dt>SWM number</dt><dd>{facility.trackingNumber}</dd>
+            <dt>BMP ID</dt>
+            <dd>{facility.bmpId}</dd>
+
+            <dt>BMP Name</dt>
+            <dd>{facility.bmpName}</dd>
+            
+            <dt>Location</dt>
+            <dd>{facility.location}</dd>
+
+            <dt>Type</dt>
+            <dd>{facility.type}</dd>
+
+            <dt>SWM number</dt>
+            <dd>{facility.trackingNumber}</dd>
+
           </dl>
         </>
       ) : (
+        // Show a prompt until the user selects a facility.
         <div className="empty-details">
           <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
             <path d="M24 41s13-12 13-23a13 13 0 0 0-26 0c0 11 13 23 13 23Z" /><circle cx="24" cy="18" r="4" />
