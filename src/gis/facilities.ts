@@ -1,54 +1,65 @@
-// This file reads BMP fields from ArcGIS for the facility details panel.
+// Read the selected facility's details from ArcGIS.
 import type FeatureLayer from "@arcgis/core/layers/FeatureLayer.js";
 import type Graphic from "@arcgis/core/Graphic.js";
+import type Point from "@arcgis/core/geometry/Point.js";
 
-// The small set of BMP values shown in the facility panel.
+// Values displayed in the facility panel.
 export type Facility = {
   bmpId: string;
   bmpName: string;
   type: string;
   trackingNumber: string;
+  location: string;
 };
 
-// Actual field names found in the ArcGIS layer.
+// Actual field names found in the published layer.
 export type FacilityFields = {
   bmpId: string;
   bmpName: string;
   assetTag: string | null;
   type: string | null;
   trackingNumber: string | null;
+  location: string | null;
 };
 
-// Ignore spaces and punctuation when comparing field names and aliases.
+// Ignore spaces and punctuation when comparing names.
 function normalized(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-// Find a field by its stored name or the label shown in ArcGIS.
+// Check both the stored field name and its ArcGIS label.
 function findField(layer: FeatureLayer, names: string[]): string | null {
   for (const name of names) {
     const wanted = normalized(name);
-    const field = layer.fields.find((item) =>
-      normalized(item.name) === wanted || normalized(item.alias || "") === wanted
+
+    const field = layer.fields.find(
+      (item) =>
+        normalized(item.name) === wanted ||
+        normalized(item.alias || "") === wanted,
     );
+
     if (field) return field.name;
   }
+
   return null;
 }
 
-// Resolve the fields the app needs from this service's schema.
+// Match the fields we need to the published layer.
 export function getFacilityFields(layer: FeatureLayer): FacilityFields {
   const bmpId = findField(layer, [
     import.meta.env.VITE_ARCGIS_ID_FIELD || "MS4__BMP_ID",
     "MS4 BMP ID",
   ]);
+
   const bmpName = findField(layer, [
     import.meta.env.VITE_ARCGIS_NAME_FIELD || "BMP_Name",
     "BMP Name",
   ]);
 
   if (!bmpId || !bmpName) {
-    throw new Error("The BMP ID or BMP Name field was not found in the published layer.");
+    throw new Error(
+      "The BMP ID or BMP Name field was not found in the published layer.",
+    );
   }
 
   return {
@@ -59,39 +70,110 @@ export function getFacilityFields(layer: FeatureLayer): FacilityFields {
       "Asset Tag",
       "AssetTag",
     ]),
-    type: findField(layer, [import.meta.env.VITE_ARCGIS_TYPE_FIELD || "Facility_T"]),
+    type: findField(layer, [
+      import.meta.env.VITE_ARCGIS_TYPE_FIELD || "Facility_T",
+    ]),
     trackingNumber: findField(layer, [
       import.meta.env.VITE_ARCGIS_TRACKING_FIELD || "SWM_Tracki",
+    ]),
+    location: findField(layer, [
+      import.meta.env.VITE_ARCGIS_LOCATION_FIELD || "Location",
+      "Facility Location",
+      "Site Address",
+      "Address",
+      "Longitude, Latitude",
+      "Latitude, Longitude",
     ]),
   };
 }
 
-// Show a clear fallback when a GIS attribute is empty.
+// Keep missing values readable in the panel.
 function displayValue(value: unknown): string {
-  return value === null || value === undefined || value === ""
-    ? "Not available"
-    : String(value);
+  if (value === null || value === undefined) {
+    return "Not available";
+  }
+
+  const text = String(value).trim();
+  return text || "Not available";
 }
 
-// Convert a clicked ArcGIS feature into the values used by React.
-export function facilityFromGraphic(graphic: Graphic, fields: FacilityFields): Facility {
+function getFacilityLocation(
+  graphic: Graphic,
+  locationField: string | null,
+): string {
+  // Use the saved location when one is available.
+  if (locationField) {
+    const value = graphic.attributes[locationField];
+
+    if (value !== null && value !== undefined) {
+      const location = String(value).trim();
+      if (location) return location;
+    }
+  }
+
+  // Otherwise, try getting coordinates from the map feature.
+  const geometry = graphic.geometry;
+  if (!geometry) return "Not available";
+
+  // A shape uses its bounding box center as an approximate location.
+  const point =
+    geometry.type === "point"
+      ? (geometry as Point)
+      : geometry.extent?.center;
+
+  if (!point) return "Not available";
+
+  const spatialReference = point.spatialReference;
+
+  // Don't treat projected map units as latitude and longitude.
+  if (!spatialReference.isWebMercator && spatialReference.wkid !== 4326) {
+    return "Not available";
+  }
+
+  const latitude = point.latitude;
+  const longitude = point.longitude;
+
+  if (
+    typeof latitude !== "number" ||
+    typeof longitude !== "number" ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  ) {
+    return "Not available";
+  }
+
+  return `Approx. ${latitude.toFixed(5)}, ${longitude.toFixed(5)} (lat, lon)`;
+}
+
+// Map clicks and search selections both use this to fill the panel.
+export function facilityFromGraphic(
+  graphic: Graphic,
+  fields: FacilityFields,
+): Facility {
   const attributes = graphic.attributes;
+
   return {
     bmpId: displayValue(attributes[fields.bmpId]),
     bmpName: displayValue(attributes[fields.bmpName]),
-    type: fields.type ? displayValue(attributes[fields.type]) : "Not available",
+    type: fields.type
+      ? displayValue(attributes[fields.type])
+      : "Not available",
     trackingNumber: fields.trackingNumber
       ? displayValue(attributes[fields.trackingNumber])
       : "Not available",
+    location: getFacilityLocation(graphic, fields.location),
   };
 }
 
-// Read the type choices from the published layer so the filter stays current.
-export async function getFacilityTypes(layer: FeatureLayer, typeField: string): Promise<string[]> {
+// Read the facility types from ArcGIS for the filter.
+export async function getFacilityTypes(
+  layer: FeatureLayer,
+  typeField: string,
+): Promise<string[]> {
   const ids = await layer.queryObjectIds();
   const types = new Set<string>();
 
-  // Read only the type field, in small groups so no facilities are missed.
+  // Query in small groups so no facilities are missed.
   for (let start = 0; start < ids.length; start += 100) {
     const query = layer.createQuery();
     query.objectIds = ids.slice(start, start + 100);
@@ -99,9 +181,15 @@ export async function getFacilityTypes(layer: FeatureLayer, typeField: string): 
     query.returnGeometry = false;
 
     const result = await layer.queryFeatures(query);
+
     for (const graphic of result.features) {
       const value = graphic.attributes[typeField];
-      if (value !== null && value !== undefined && String(value).trim()) {
+
+      if (
+        value !== null &&
+        value !== undefined &&
+        String(value).trim()
+      ) {
         types.add(String(value));
       }
     }
@@ -110,8 +198,12 @@ export async function getFacilityTypes(layer: FeatureLayer, typeField: string): 
   return [...types].sort((a, b) => a.localeCompare(b));
 }
 
-// ArcGIS refreshes the map when its definition expression changes.
-export function showFacilityType(layer: FeatureLayer, typeField: string, type: string): void {
+// Update which facility types are visible on the map.
+export function showFacilityType(
+  layer: FeatureLayer,
+  typeField: string,
+  type: string,
+): void {
   layer.definitionExpression = type
     ? `${typeField} = '${type.replace(/'/g, "''")}'`
     : null;
