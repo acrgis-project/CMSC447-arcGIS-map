@@ -1,6 +1,8 @@
 # Where things go
 
-We kept the app in three parts: components draw the page, the hook connects the page to ArcGIS, and GIS files read data or control the map. UI changes usually stay in components and styles.
+The current inspection history is a memory-only preview. It does not load or change database records; refreshing clears demo changes.
+
+Components draw the page, the map hook connects the page to ArcGIS, and GIS files read data or control the map. Larger features get their own folder. Inspections now live in `features/inspections/`, with their form state kept out of the map hook.
 
 ```text
 app/
@@ -9,7 +11,7 @@ app/
 │       ├── umbc-logo-gold.png       Official logo, served as an image
 │       └── README.md               Logo source and color references
 ├── src/
-│   ├── App.tsx                     Page layout; passes values and actions as props
+│   ├── App.tsx                     Page layout and the facility chosen for inspection
 │   ├── main.tsx                    Uses localhost for local OAuth, starts React
 │   ├── styles.css                  Shared colors, fonts, and buttons
 │   ├── components/
@@ -17,15 +19,20 @@ app/
 │   │   ├── FacilitySearch.tsx      Input text, submit, clear, and opening results
 │   │   ├── SearchResults.tsx       Match list and result buttons
 │   │   ├── FacilityTypeFilter.tsx  Type dropdown
-│   │   ├── FacilityDetails.tsx     Selected BMP fields and empty state
+│   │   ├── FacilityDetails.tsx     Selected BMP fields and Start Inspection button
 │   │   ├── ConnectionPanel.tsx     Sign-in, status, errors, and sign-out
-│   │   ├── MapPanel.tsx            Compact summary, panel expansion, Facility/Account views
+│   │   ├── MapPanel.tsx            Compact summary and Facility/Inspections/Account views
 │   │   └── MapCanvas.tsx           HTML element that holds the ArcGIS map
+│   ├── features/
+│   │   └── inspections/
+│   │       ├── InspectionForm.tsx       Modal, draft state, inputs, save and discard actions
+│   │       ├── FacilityConfirmation.tsx BMP identity and confirm action
+│   │       └── inspections.css          Form layout for desktop, tablets, and phones
 │   ├── hooks/
 │   │   └── useStormwaterMap.ts     Map lifecycle, connection, search, selection
 │   ├── gis/
 │   │   ├── layers.ts              Loads the BMP feature layer
-│   │   ├── facilities.ts          Finds GIS fields, reads details and types
+│   │   ├── facilities.ts          Reads BMP details/location, asset tag, and types; checks BMP ID
 │   │   ├── search.ts              Queries matching IDs/tags and selected geometry
 │   │   ├── map.ts                 Creates the map view and highlight
 │   │   ├── mapLayout.ts           Keeps zoom targets clear of floating controls
@@ -38,13 +45,17 @@ app/
 ├── docs/
 │   ├── development.md             Local setup and collaboration notes
 │   ├── project-structure.md       This file-by-file guide
+│   ├── beginner-guide.md         Explanation of React and the map variables
+│   ├── inspection-start.md       Current inspection flow and teammate notes
+│   ├── inspection-plan.md        Remaining inspection stages and SRS requirements
+│   ├── checklist-guide.md        CBLP form families and questions for stakeholders
 │   └── previews/                  Desktop and tablet UI screenshots
 ├── README.md                      Project overview and links to the guides
 ├── .env                           Local ArcGIS settings; keep out of Git
 ├── .env.example                   Settings template for teammates
 ├── .gitignore                     Files Git should ignore
 ├── .dockerignore                  Files excluded from Docker builds
-├── compose.yaml                   Runs the app container and local port
+├── compose.yaml                   Runs web, API, and PostgreSQL containers
 ├── Dockerfile                     Builds the development environment
 ├── index.html                     Browser page where React starts
 ├── package.json                   Dependencies and npm commands
@@ -53,6 +64,18 @@ app/
 ```
 
 `node_modules/` holds installed packages. `dist/` holds the production build. Both are generated and ignored by Git. The facility database stays in ArcGIS; these folders do not store it.
+
+## Follow Start Inspection
+
+1. A map click or search selection becomes a `Facility` through `gis/facilities.ts`. That object now includes `assetTag`, which is `null` when absent.
+2. `FacilityDetails` calls `onStartInspection(facility)`. `MapPanel` passes that callback through from `App`.
+3. `App` checks the connection and BMP ID, then copies the facility into `inspectionFacility`. That opens `InspectionForm` with a fixed facility identity.
+4. `FacilityConfirmation` displays the identity. Confirming calls `inspectionApi.ts`; Express verifies the ArcGIS account and facility, then creates or retrieves a PostgreSQL draft. Only then does the form open.
+5. `InspectionForm` keeps date/notes inputs locally. Save draft persists them through the API. The verified inspector is read-only. Closing warns about unsaved edits; saved values return when the same inspector reopens that BMP.
+
+`facility` is the current map selection. `inspectionFacility` is the copy chosen when the form opens. `inspection` is the saved record. `facilityConfirmed` means that record loaded successfully. `isDirty` means inputs differ from the saved record. `version` prevents overwriting newer edits. The two facility values are separate so map changes cannot silently move an inspection to a different BMP.
+
+We reuse `Facility` and define `Inspection` beside its API calls. Missing asset tags are shown clearly. Each draft stores a facility snapshot and a verified inspector. Checklist answers, final submission, and report revisions remain future work. See [inspection start](inspection-start.md) before extending this feature.
 
 
 - [Phone compact summary](previews/phone-map.jpg)

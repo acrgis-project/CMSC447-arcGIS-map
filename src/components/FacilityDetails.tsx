@@ -1,19 +1,18 @@
 // This panel shows details for the BMP selected on the map.
-import type { Facility } from "../gis/facilities";
+import { hasFacilityId, type Facility } from "../gis/facilities";
 
 // A null facility means no BMP is selected yet.
-type Props = { 
-  facility: Facility | null 
+type Props = {
+  facility: Facility | null;
+  canStartInspection: boolean;
+  onStartInspection: (facility: Facility) => void;
 };
 
 // Show the selected BMP fields, or a short prompt when nothing is selected.
-export default function FacilityDetails({ facility }: Props) {
-  
+export default function FacilityDetails({ facility, canStartInspection, onStartInspection }: Props) {
   // Use the BMP ID as the heading when the name is missing.
   const title = facility
-    ? facility.bmpName === "Not available"
-      ? facility.bmpId
-      : facility.bmpName
+    ? facility.bmpName === "Not available" ? facility.bmpId : facility.bmpName
     : "";
 
   return (
@@ -23,22 +22,21 @@ export default function FacilityDetails({ facility }: Props) {
         <>
           <h2>{title}</h2>
           <dl>
-            <dt>BMP ID</dt>
-            <dd>{facility.bmpId}</dd>
-
-            <dt>BMP Name</dt>
-            <dd>{facility.bmpName}</dd>
-            
-            <dt>Location</dt>
-            <dd>{facility.location}</dd>
-
-            <dt>Type</dt>
-            <dd>{facility.type}</dd>
-
-            <dt>SWM number</dt>
-            <dd>{facility.trackingNumber}</dd>
-
+            <dt>BMP ID</dt><dd>{facility.bmpId}</dd>
+            <dt>BMP Name</dt><dd>{facility.bmpName}</dd>
+            <dt>Location</dt><dd>{facility.location}</dd>
+            <dt>Asset tag</dt><dd>{facility.assetTag ?? "Not provided"}</dd>
+            <dt>Type</dt><dd>{facility.type}</dd>
+            <dt>SWM number</dt><dd>{facility.trackingNumber}</dd>
           </dl>
+          <button
+            type="button"
+            disabled={!canStartInspection || !hasFacilityId(facility)}
+            onClick={() => onStartInspection(facility)}
+          >
+            Start Inspection
+          </button>
+          {!hasFacilityId(facility) && <p className="control-hint">A BMP ID is needed to start an inspection.</p>}
         </>
       ) : (
         // Show a prompt until the user selects a facility.

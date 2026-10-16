@@ -79,6 +79,7 @@ The app uses a plain TypeScript object for the selected BMP:
 type Facility = {
   bmpId: string;
   bmpName: string;
+  assetTag: string | null;
   type: string;
   trackingNumber: string;
 };
@@ -92,6 +93,6 @@ In the hook, `facility` is one object or `null`. `searchResults` is a list of re
 
 ## What is not in this app yet
 
-The app currently has a React frontend and ArcGIS connection. It does not yet have the planned Express API, PostgreSQL database, inspection forms, report history, photo storage, email alerts, admin settings, or faculty/admin role checks. Those are larger SRS features for later work. Keeping them in their own components and backend files as they are built will help us keep the map readable.
+The app now has React, ArcGIS, an Express API, and PostgreSQL inspection drafts. The confirmed facility and verified ArcGIS inspector are associated with each draft. Date and notes can be saved and reopened. Completed checklists, final submission/history, photo storage, email alerts, admin settings, and administrator permissions remain future work. See [inspection start](inspection-start.md) for the files and variables.
 
 The SRS Word file is currently alongside the project in the `agents` folder, rather than inside this `app` folder. Teammates will need access to that SRS document as well as the code repository.

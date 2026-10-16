@@ -1,0 +1,85 @@
+// These routes create, retrieve, and save drafts owned by the verified inspector.
+import { randomUUID } from 'node:crypto';
+import { Router } from 'express';
+import { HttpError } from './errors.js';
+
+function validDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    && value >= '1900-01-01' && value <= '9999-12-31'
+    && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+}
+
+function record(row) {
+  return {
+    id: row.id, facility: row.facility, inspector: {
+      username: row.inspector_username, name: row.inspector_name,
+    }, status: row.status, inspectionDate: row.inspection_date,
+    notes: row.notes, version: row.version, createdAt: row.created_at, updatedAt: row.updated_at,
+  };
+}
+
+export function inspectionRoutes(pool, arcgis) {
+  const router = Router();
+  router.use(async (req, res, next) => {
+    const match = req.get('authorization')?.match(/^Bearer (\S+)$/);
+    if (!match) throw new HttpError(401, 'Sign in to start or save an inspection.');
+    req.arcgisToken = match[1];
+    req.inspector = await arcgis.inspector(match[1]);
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+
+  router.post('/', async (req, res) => {
+    const { bmpId, inspectionDate, confirmedFacility } = req.body ?? {};
+    if (typeof bmpId !== 'string' || !bmpId.trim() || bmpId.length > 200 || !validDate(inspectionDate)) {
+      throw new HttpError(400, 'A valid BMP ID and inspection date are required.');
+    }
+    const facility = await arcgis.facility(bmpId.trim(), req.arcgisToken);
+    // Make the user review changed GIS values instead of silently attaching a different snapshot.
+    if (!confirmedFacility || Object.keys(facility.snapshot).some((key) => confirmedFacility[key] !== facility.snapshot[key])) {
+      throw new HttpError(409, 'Facility details changed. Close this form, select the BMP again, and confirm its current details.');
+    }
+    const user = req.inspector;
+    const values = [facility.source, facility.snapshot.bmpId, user.orgId, user.username];
+    const inserted = await pool.query(`INSERT INTO inspections
+      (id, facility_source, facility_id, inspector_org_id, inspector_username,
+       facility_global_id, facility, inspector_name, inspection_date)
+      VALUES ($5, $1, $2, $3, $4, $6, $7, $8, $9)
+      ON CONFLICT DO NOTHING RETURNING *, inspection_date::text`,
+      [...values, randomUUID(), facility.globalId, facility.snapshot, user.name, inspectionDate]);
+    const row = inserted.rows[0] ?? (await pool.query(`SELECT *, inspection_date::text FROM inspections
+      WHERE facility_source=$1 AND facility_id=$2 AND inspector_org_id=$3 AND inspector_username=$4 AND status='draft'`, values)).rows[0];
+    if (!row || (row.facility_global_id && row.facility_global_id !== facility.globalId)) {
+      throw new HttpError(409, 'The source facility changed. Ask the GIS team to check the existing draft association.');
+    }
+    res.status(inserted.rowCount ? 201 : 200).json({ inspection: record(row), resumed: !inserted.rowCount });
+  });
+
+  router.param('id', (req, res, next, id) => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new HttpError(400, 'Invalid inspection ID.');
+    }
+    next();
+  });
+
+  router.get('/:id', async (req, res) => {
+    const result = await pool.query(`SELECT *, inspection_date::text FROM inspections
+      WHERE id=$1 AND inspector_org_id=$2 AND inspector_username=$3`,
+      [req.params.id, req.inspector.orgId, req.inspector.username]);
+    if (!result.rowCount) throw new HttpError(404, 'Inspection not found.');
+    res.json({ inspection: record(result.rows[0]) });
+  });
+
+  router.patch('/:id', async (req, res) => {
+    const { inspectionDate, notes, version } = req.body ?? {};
+    if (!validDate(inspectionDate) || typeof notes !== 'string' || notes.length > 10000
+      || !Number.isInteger(version) || version < 1) throw new HttpError(400, 'Check the date and notes before saving.');
+    const result = await pool.query(`UPDATE inspections SET inspection_date=$4, notes=$5,
+      version=version+1, updated_at=now() WHERE id=$1 AND inspector_org_id=$2
+      AND inspector_username=$3 AND version=$6 AND status='draft' RETURNING *, inspection_date::text`,
+      [req.params.id, req.inspector.orgId, req.inspector.username, inspectionDate, notes, version]);
+    if (!result.rowCount) throw new HttpError(409, 'This draft changed or is unavailable. Copy your unsaved notes, then close and reopen it.');
+    res.json({ inspection: record(result.rows[0]) });
+  });
+  return router;
+}

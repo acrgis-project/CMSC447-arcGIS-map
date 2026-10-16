@@ -1,0 +1,22 @@
+/* Compact history cards fit the desktop sidebar and the mobile map drawer. */
+.preview-notice { padding: 12px; border-left: 3px solid var(--umbc-gold); background: #fff6dd; }
+.history-filter { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; overflow-wrap: anywhere; }
+.history-tabs, .history-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.history-tabs button { flex: 1; background: #efefea; padding-inline: 8px; }
+.history-tabs button[aria-pressed="true"] { background: var(--umbc-gold); }
+.history-list { list-style: none; padding: 0; display: grid; gap: 12px; }
+.history-list button { display: grid; gap: 8px; width: 100%; text-align: left; padding: 16px; background: #f8f8f4; border: 1px solid var(--border); }
+.history-list button:hover { background: #fff6dd; }
+.history-list span { font-size: 12px; font-weight: 400; line-height: 1.5; }
+.history-list strong, .history-entry h3 { overflow-wrap: anywhere; }
+.history-badge { color: #68501b; }
+.history-list .history-action { font-weight: 700; }
+.history-entry label { display: grid; gap: 8px; margin-block: 16px; font-size: 14px; }
+.history-entry textarea, .history-entry input { width: 100%; min-width: 0; padding: 10px; border: 1px solid #a8a8a0; border-radius: 6px; font: inherit; font-size: 16px; }
+.history-entry textarea { resize: vertical; }
+.history-entry textarea:focus-visible, .revision-timeline summary:focus-visible { outline: 3px solid #956100; outline-offset: 3px; }
+.revision-timeline { list-style: none; padding-left: 16px; border-left: 3px solid var(--umbc-gold); }
+.revision-timeline li { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.revision-timeline summary { cursor: pointer; min-height: 44px; padding-block: 12px; }
+.inspection-preview-banner { margin: 0; padding: 8px 16px; background: #fff6dd; color: #49390e; font-size: 13px; text-align: center; flex-shrink: 0; }
+.dock-tabs button { padding-inline: 10px; }
