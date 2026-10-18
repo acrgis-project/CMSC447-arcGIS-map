@@ -10,6 +10,7 @@ export type Facility = {
   type: string;
   trackingNumber: string;
   location: string;
+  status: string;
 };
 
 // Actual field names found in the published layer.
@@ -56,6 +57,8 @@ export function getFacilityFields(layer: FeatureLayer): FacilityFields {
     "BMP Name",
   ]);
 
+  const status = "Good";
+
   if (!bmpId || !bmpName) {
     throw new Error(
       "The BMP ID or BMP Name field was not found in the published layer.",
@@ -84,6 +87,7 @@ export function getFacilityFields(layer: FeatureLayer): FacilityFields {
       "Longitude, Latitude",
       "Latitude, Longitude",
     ]),
+    status,
   };
 }
 
@@ -162,6 +166,7 @@ export function facilityFromGraphic(
       ? displayValue(attributes[fields.trackingNumber])
       : "Not available",
     location: getFacilityLocation(graphic, fields.location),
+    status: fields.status,
   };
 }
 
