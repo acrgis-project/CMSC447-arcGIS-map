@@ -57,7 +57,10 @@ export function getFacilityFields(layer: FeatureLayer): FacilityFields {
     "BMP Name",
   ]);
 
-  const status = "Good";
+  const status = "Waiting"; //TODO Once implementation of statuses is complete, delete this.
+  //This is a placeholder to set the status of every facility to a debug value (for testing the display)
+  //Replace this with functionality that checks the most recent report from this facility, and decide based off of that what status to use.
+  //Current status states are "Passed", "Waiting", and "Failed"
 
   if (!bmpId || !bmpName) {
     throw new Error(
