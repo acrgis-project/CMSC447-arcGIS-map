@@ -35,6 +35,7 @@ export default function App() {
   } = useStormwaterMap();
 
   const [inspectionFacility, setInspectionFacility] = useState<Facility | null>(null);
+  const [inspectionStatusRefresh, setInspectionStatusRefresh] = useState(0);
 
   function startInspection(selectedFacility: Facility) {
     if (connection.state !== "connected" || !hasFacilityId(selectedFacility)) return;
@@ -92,10 +93,12 @@ export default function App() {
           onSignIn={() => void signIn()}
           onSignOut={signOut}
           onStartInspection={startInspection}
+          inspectionStatusRefresh={inspectionStatusRefresh}
         />
       </main>
       {inspectionFacility && (
-        <InspectionForm facility={inspectionFacility} onClose={() => setInspectionFacility(null)} />
+        <InspectionForm facility={inspectionFacility} onClose={() => setInspectionFacility(null)}
+          onSubmitted={() => setInspectionStatusRefresh((current) => current + 1)} />
       )}
     </div>
   );

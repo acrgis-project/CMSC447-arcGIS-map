@@ -151,6 +151,16 @@
 .inspection-result-review { border-color: #9a6500; background: #fff7e6; }
 .inspection-result-fail { border-color: #a32929; background: #fff0ee; }
 .inspection-result-flag { font-weight: 700; color: #861919; }
+.inspection-confirmation {
+  padding: 20px;
+  border: 2px solid #277348;
+  border-radius: 10px;
+  background: #edf7ef;
+  line-height: 1.6;
+}
+.inspection-confirmation h3 { margin-top: 0; }
+.inspection-confirmation p { overflow-wrap: anywhere; }
+.inspection-submitted-notes { white-space: pre-wrap; }
 
 /* Phones get the full screen and single-column fields for comfortable typing. */
 @media (max-width: 600px) {

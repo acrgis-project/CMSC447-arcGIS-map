@@ -20,7 +20,7 @@ const revisedNotes = 'Example correction: debris was at the outlet, not the inle
 const pendingResult = { status: 'pending' as const, complete: false, flagged: false, reasons: [] };
 
 function examples(): PreviewRecord[] {
-  const base = { facility: sampleFacility, inspector, inspectionDate: '2026-10-10', createdAt: sampleDate, updatedAt: sampleDate, result: pendingResult };
+  const base = { facility: sampleFacility, inspector, inspectionDate: '2026-10-10', createdAt: sampleDate, updatedAt: sampleDate, result: pendingResult, submittedAt: null };
   return [
     { ...base, id: 'DEMO-IN-PROGRESS', status: 'draft', version: 1, notes: 'Example visit still in progress.', checklist: null, revisions: [], revisionDraft: null },
     { ...base, id: 'DEMO-HISTORY', status: 'submitted', version: 2, notes: revisedNotes, checklist: null, revisionDraft: null,
@@ -53,7 +53,7 @@ export function startPreview(facility: Facility, inspectionDate: string) {
   const now = new Date().toISOString();
   const inspection: PreviewRecord = {
     id: `DEMO-${crypto.randomUUID()}`, facility: { ...facility }, inspector, status: 'draft',
-    inspectionDate, notes: '', checklist: null, result: pendingResult, version: 1, createdAt: now, updatedAt: now, revisions: [], revisionDraft: null,
+    inspectionDate, notes: '', checklist: null, result: pendingResult, version: 1, createdAt: now, updatedAt: now, submittedAt: null, revisions: [], revisionDraft: null,
   };
   publish([inspection, ...records]);
   return { inspection, resumed: false };
@@ -72,7 +72,7 @@ export function savePreview(inspection: Inspection, inspectionDate: string, note
 // Completing an example only moves it into the demo history; it is not a real submission.
 export function completePreview(id: string, notes: string) {
   update(id, (record) => record.status !== 'draft' ? record : {
-    ...record, status: 'submitted', notes, version: record.version + 1, updatedAt: new Date().toISOString(),
+    ...record, status: 'submitted', notes, version: record.version + 1, updatedAt: new Date().toISOString(), submittedAt: new Date().toISOString(),
     revisions: [{ number: 1, date: new Date().toISOString(), author: inspector.name, reason: 'Original demo inspection', notes }],
   });
 }

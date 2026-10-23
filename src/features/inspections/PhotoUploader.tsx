@@ -5,8 +5,9 @@ import './photos.css';
 type Preview = { photo: InspectionPhoto; url: string };
 const allowed = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-export default function PhotoUploader({ inspectionId, onUploadBusyChange }: {
+export default function PhotoUploader({ inspectionId, onUploadBusyChange, onPendingPhotosChange, disabled, readOnly = false }: {
   inspectionId: string; onUploadBusyChange: (busy: boolean) => void;
+  onPendingPhotosChange: (count: number) => void; disabled: boolean; readOnly?: boolean;
 }) {
   const [photos, setPhotos] = useState<Preview[]>([]);
   const [selected, setSelected] = useState<File[]>([]);
@@ -60,10 +61,12 @@ export default function PhotoUploader({ inspectionId, onUploadBusyChange }: {
         uploaded++;
       }
       setSelected([]);
+      onPendingPhotosChange(0);
       if (input.current) input.current.value = '';
       setStatus(`${uploaded} photo${uploaded === 1 ? '' : 's'} uploaded to this inspection.`);
     } catch (cause) {
       setSelected((current) => current.slice(uploaded));
+      onPendingPhotosChange(selected.length - uploaded);
       setError(cause instanceof Error ? cause.message : 'Photo upload failed.');
       if (uploaded) setStatus(`${uploaded} photo${uploaded === 1 ? '' : 's'} uploaded. Remaining selections can be retried.`);
     } finally { pending.current = false; setBusy(false); onUploadBusyChange(false); }
@@ -71,25 +74,34 @@ export default function PhotoUploader({ inspectionId, onUploadBusyChange }: {
 
   return <section className="inspection-photos" aria-labelledby="inspection-photos-heading">
     <h3 id="inspection-photos-heading">Inspection photos</h3>
+    {!readOnly && <>
     <p className="inspection-note">Add up to 20 JPEG, PNG, or WebP photos (10 MB each). Photos save to this inspection when uploaded.</p>
     <label htmlFor="inspection-photo-input">Choose photos
       <input ref={input} id="inspection-photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple
-        disabled={busy || loading || photos.length >= 20} onChange={(event) => {
+        disabled={busy || loading || disabled || photos.length >= 20} onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
+          const valid = files.every((file) => allowed.has(file.type) && file.size <= 10 * 1024 * 1024)
+            && files.length + photos.length <= 20;
           setError(files.some((file) => !allowed.has(file.type) || file.size > 10 * 1024 * 1024)
             ? 'Choose JPEG, PNG, or WebP photos no larger than 10 MB each.'
             : files.length + photos.length > 20 ? 'An inspection can have up to 20 photos.' : '');
-          setSelected(files.every((file) => allowed.has(file.type) && file.size <= 10 * 1024 * 1024)
-            && files.length + photos.length <= 20 ? files : []);
+          setSelected(valid ? files : []);
+          onPendingPhotosChange(valid ? files.length : 0);
+          if (!valid) event.target.value = '';
         }} />
     </label>
     {selected.length > 0 && <p className="inspection-note">{selected.length} selected: {selected.map((file) => file.name).join(', ')}</p>}
-    <button type="button" disabled={busy || loading || !selected.length} onClick={() => void upload()}>
+    <button type="button" disabled={busy || loading || disabled || !selected.length} onClick={() => void upload()}>
       {busy ? 'Uploading...' : `Upload ${selected.length || ''} photo${selected.length === 1 ? '' : 's'}`}
     </button>
+    {selected.length > 0 && <button type="button" disabled={busy || disabled} onClick={() => {
+      setSelected([]); onPendingPhotosChange(0); if (input.current) input.current.value = '';
+    }}>Clear selection</button>}
+    </>}
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}
     {loading && <p role="status">Loading inspection photos...</p>}
+    {!loading && photos.length === 0 && <p className="inspection-note">No photos attached.</p>}
     <div className="inspection-photo-grid" aria-label="Uploaded photos">
       {photos.map(({ photo, url }) => <figure key={photo.id}>
         {url ? <img src={url} alt={`Inspection photo: ${photo.name}`} /> : <div className="inspection-photo-unavailable">Preview unavailable</div>}

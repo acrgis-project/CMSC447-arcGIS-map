@@ -18,8 +18,10 @@ function record(row) {
       username: row.inspector_username, name: row.inspector_name,
     }, status: row.status, inspectionDate: row.inspection_date,
     notes: row.notes, checklist: row.checklist ?? null,
-    result: calculateInspectionResult(row.checklist ?? null),
+    result: row.status === 'submitted' && row.submitted_result
+      ? row.submitted_result : calculateInspectionResult(row.checklist ?? null),
     version: row.version, createdAt: row.created_at, updatedAt: row.updated_at,
+    submittedAt: row.submitted_at ?? null,
   };
 }
 
@@ -62,6 +64,24 @@ export function inspectionRoutes(pool, arcgis, photoStorageDir) {
     res.status(inserted.rowCount ? 201 : 200).json({ inspection: record(row), resumed: !inserted.rowCount });
   });
 
+  // The facility is owned by ArcGIS; this is its newest submitted inspection in our database.
+  router.get('/latest', async (req, res) => {
+    const bmpId = req.query.bmpId;
+    if (typeof bmpId !== 'string' || !bmpId.trim() || bmpId.length > 200) {
+      throw new HttpError(400, 'A valid BMP ID is required.');
+    }
+    const facility = await arcgis.facility(bmpId.trim(), req.arcgisToken);
+    const result = await pool.query(`SELECT id, inspection_date::text, submitted_at, checklist, submitted_result
+      FROM inspections WHERE facility_source=$1 AND facility_id=$2 AND inspector_org_id=$3 AND status='submitted'
+      ORDER BY inspection_date DESC, submitted_at DESC, id DESC LIMIT 1`,
+    [facility.source, facility.snapshot.bmpId, req.inspector.orgId]);
+    const row = result.rows[0];
+    res.json({ latestInspection: row ? {
+      id: row.id, inspectionDate: row.inspection_date, submittedAt: row.submitted_at,
+      result: row.submitted_result ?? calculateInspectionResult(row.checklist),
+    } : null });
+  });
+
   router.param('id', (req, res, next, id) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
       throw new HttpError(400, 'Invalid inspection ID.');
@@ -93,6 +113,59 @@ export function inspectionRoutes(pool, arcgis, photoStorageDir) {
       [req.params.id, req.inspector.orgId, req.inspector.username, inspectionDate, notes, version, checkedChecklist, inspectionResult.flagged]);
     if (!result.rowCount) throw new HttpError(409, 'This draft changed or is unavailable. Copy your unsaved notes, then close and reopen it.');
     res.json({ inspection: record(result.rows[0]), checklistValidated: requireComplete });
+  });
+
+  router.post('/:id/submit', async (req, res) => {
+    const { inspectionDate, notes, checklist, version } = req.body ?? {};
+    if (!validDate(inspectionDate) || typeof notes !== 'string' || notes.length > 10000
+      || !Number.isInteger(version) || version < 1) {
+      throw new HttpError(400, 'Check the inspection date and notes before submitting.');
+    }
+    const client = await pool.connect();
+    let row, photoCount, alreadySubmitted = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query(`SELECT *, inspection_date::text FROM inspections
+        WHERE id=$1 AND inspector_org_id=$2 AND inspector_username=$3 FOR UPDATE`,
+      [req.params.id, req.inspector.orgId, req.inspector.username]);
+      if (!found.rowCount) throw new HttpError(404, 'Inspection not found.');
+      const current = found.rows[0];
+      if (current.status === 'submitted') {
+        const sameChecklist = await client.query('SELECT $1::jsonb = $2::jsonb AS same',
+          [current.checklist, checklist]);
+        if (current.version !== version + 1 || current.inspection_date !== inspectionDate
+          || current.notes !== notes || !sameChecklist.rows[0].same) {
+          throw new HttpError(409, 'This inspection has already been submitted. Reopen its saved record to review it.');
+        }
+        row = current;
+        alreadySubmitted = true;
+      } else {
+        if (current.status !== 'draft' || current.version !== version) {
+          throw new HttpError(409, 'This draft changed. Close and reopen it before submitting.');
+        }
+        const checkedChecklist = validateChecklist(checklist, true);
+        const inspectionResult = calculateInspectionResult(checkedChecklist);
+        if (inspectionResult.status === 'review') {
+          const error = new HttpError(422, 'Resolve the checklist answers marked for review before submitting.');
+          error.fields = { outcome: 'The functioning outcome conflicts with issue or verification answers. Resolve them or choose the appropriate outcome.' };
+          throw error;
+        }
+        const updated = await client.query(`UPDATE inspections SET inspection_date=$2, notes=$3,
+          checklist=$4::jsonb, failed_flag=$5, submitted_result=$6::jsonb,
+          status='submitted', submitted_at=now(),
+          version=version+1, updated_at=now()
+          WHERE id=$1 RETURNING *, inspection_date::text`,
+        [req.params.id, inspectionDate, notes, checkedChecklist, inspectionResult.flagged, inspectionResult]);
+        row = updated.rows[0];
+      }
+      photoCount = (await client.query('SELECT count(*)::integer AS total FROM inspection_photos WHERE inspection_id=$1',
+        [req.params.id])).rows[0].total;
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally { client.release(); }
+    res.status(alreadySubmitted ? 200 : 201).json({ inspection: record(row), photoCount, alreadySubmitted });
   });
   router.use('/:id/photos', photoRoutes(pool, photoStorageDir));
   return router;

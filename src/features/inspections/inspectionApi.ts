@@ -23,6 +23,14 @@ export type Inspection = {
   version: number;
   createdAt: string;
   updatedAt: string;
+  submittedAt: string | null;
+};
+
+export type LatestInspection = {
+  id: string;
+  inspectionDate: string;
+  submittedAt: string;
+  result: InspectionResult;
 };
 
 export class InspectionApiError extends Error {
@@ -40,6 +48,7 @@ export async function inspectionToken(): Promise<string> {
 
 async function request(path: string, method: string, body: unknown): Promise<{
   inspection: Inspection; resumed?: boolean; checklistValidated?: boolean;
+  photoCount?: number; alreadySubmitted?: boolean;
 }> {
   const token = await inspectionToken();
   let response: Response;
@@ -71,4 +80,29 @@ export async function saveInspection(inspection: Inspection, inspectionDate: str
   checklist: Checklist | null, requireComplete = false) {
   if (inspectionPreviewEnabled) return savePreview(inspection, inspectionDate, notes);
   return request(`/${inspection.id}`, 'PATCH', { inspectionDate, notes, checklist, requireComplete, version: inspection.version });
+}
+
+export async function submitInspection(inspection: Inspection, inspectionDate: string, notes: string,
+  checklist: Checklist | null): Promise<{ inspection: Inspection; photoCount: number; alreadySubmitted: boolean }> {
+  const result = await request(`/${inspection.id}/submit`, 'POST',
+    { inspectionDate, notes, checklist, version: inspection.version });
+  return { inspection: result.inspection, photoCount: result.photoCount ?? 0,
+    alreadySubmitted: result.alreadySubmitted ?? false };
+}
+
+export async function latestInspection(bmpId: string): Promise<LatestInspection | null> {
+  const token = await inspectionToken();
+  let response: Response;
+  try {
+    response = await fetch(`/api/inspections/latest?${new URLSearchParams({ bmpId })}`, {
+      headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(60000),
+    });
+  } catch {
+    throw new Error('Could not load the latest inspection status.');
+  }
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+    throw new Error(result?.message || 'Could not load the latest inspection status.');
+  }
+  return (await response.json()).latestInspection;
 }

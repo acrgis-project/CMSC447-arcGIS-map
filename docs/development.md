@@ -47,7 +47,7 @@ Run backend checks with `docker compose run --rm --no-deps api npm test` after b
 
 For a local backup, run `docker compose exec db pg_dump -U stormwater -d stormwater -Fc -f /tmp/stormwater.dump`, then `docker compose cp db:/tmp/stormwater.dump ./stormwater.dump`. Store backups securely outside Git. This is a manual local backup, not a production backup policy.
 
-To inspect saved records locally: `docker compose exec db psql -U stormwater -d stormwater`. The `inspections` table stores drafts; `server/src/schema.sql` describes its columns. Initial startup creates the schema; future schema changes need explicit migrations rather than editing a table definition and assuming it updates existing tables.
+To inspect saved records locally: `docker compose exec db psql -U stormwater -d stormwater`. The `inspections` table stores drafts and submitted inspections; migrations add checklist responses, failure flags, and submission timestamps. Initial startup creates the schema; future schema changes need explicit migrations rather than editing a table definition and assuming it updates existing tables.
 
 ## Temporary history testing
 

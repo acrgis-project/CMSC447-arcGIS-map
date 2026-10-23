@@ -14,6 +14,6 @@ The UI uses UMBC's official logo and black/gold colors. Phones and tablets use a
 
 ## Current architecture
 
-React and ArcGIS display facilities. The [inspection flow](docs/inspection-start.md) confirms a BMP, creates or reopens a PostgreSQL draft, and opens the CBLP checklist editor. Express verifies the signed-in UMBC inspector, saves versioned answers, calculates and displays a provisional inspection result, flags failures, and stores inspection photos privately. Final submission, alerts, revisions, and reports remain planned.
+React and ArcGIS display facilities. The [inspection flow](docs/inspection-start.md) confirms a BMP, creates or reopens a PostgreSQL draft, and opens the CBLP checklist editor. Express verifies the signed-in UMBC inspector, saves versioned answers and private photos, calculates a provisional result, and validates and stores submitted inspections. The facility panel shows its latest submitted result. Email alerts, revisions, and reports remain planned.
 
 Run `docker compose up --build -d` from this folder. Set `POSTGRES_PASSWORD` in your local `.env` first. The database is local to each teammate; records are not shared through Git.

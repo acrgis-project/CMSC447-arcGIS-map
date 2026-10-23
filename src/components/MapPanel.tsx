@@ -14,9 +14,11 @@ type Props = {
   onSignIn: () => void;
   onSignOut: () => void;
   onStartInspection: (facility: Facility) => void;
+  inspectionStatusRefresh: number;
 };
 
-export default function MapPanel({ panelRef, facility, connection, onSignIn, onSignOut, onStartInspection }: Props) {
+export default function MapPanel({ panelRef, facility, connection, onSignIn, onSignOut, onStartInspection,
+  inspectionStatusRefresh }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [activePanel, setActivePanel] = useState<"facility" | "inspections" | "account">("facility");
 
@@ -71,6 +73,7 @@ export default function MapPanel({ panelRef, facility, connection, onSignIn, onS
               facility={facility}
               canStartInspection={connection.state === "connected"}
               onStartInspection={onStartInspection}
+              inspectionStatusRefresh={inspectionStatusRefresh}
             />
           : <ConnectionPanel connection={connection} onSignIn={onSignIn} onSignOut={onSignOut} />}
       </div>

@@ -1,6 +1,6 @@
 # Where things go
 
-Saved inspection drafts use PostgreSQL. The optional inspection history demo is memory-only; it does not load or change database records, and refreshing clears demo changes.
+Saved inspection drafts and submissions use PostgreSQL. The optional inspection history demo is memory-only; it does not load or change database records, and refreshing clears demo changes.
 
 Components draw the page, the map hook connects the page to ArcGIS, and GIS files read data or control the map. Larger features get their own folder. Inspections now live in `features/inspections/`, with their form state kept out of the map hook.
 
@@ -73,11 +73,11 @@ app/
 2. `FacilityDetails` calls `onStartInspection(facility)`. `MapPanel` passes that callback through from `App`.
 3. `App` checks the connection and BMP ID, then copies the facility into `inspectionFacility`. That opens `InspectionForm` with a fixed facility identity.
 4. `FacilityConfirmation` displays the identity. Confirming calls `inspectionApi.ts`; Express verifies the ArcGIS account and facility, then creates or retrieves a PostgreSQL draft. Only then does the form open.
-5. `InspectionForm` keeps date, notes, and checklist inputs locally. Save draft persists them through the API; checking required answers uses server validation. The verified inspector is read-only. Closing warns about unsaved edits; saved values return when the same inspector reopens that BMP.
+5. `InspectionForm` keeps date, notes, and checklist inputs locally. Save draft persists them through the API; submission checks required answers and stores a read-only report with its photo references. The facility panel shows the latest submitted result from PostgreSQL. The verified inspector is read-only. Closing warns about unsaved edits; saved draft values return when the same inspector reopens that BMP.
 
 `facility` is the current map selection. `inspectionFacility` is the copy chosen when the form opens. `inspection` is the saved record. `facilityConfirmed` means that record loaded successfully. `isDirty` means inputs differ from the saved record. `version` prevents overwriting newer edits. The two facility values are separate so map changes cannot silently move an inspection to a different BMP.
 
-We reuse `Facility` and define `Inspection` beside its API calls. Missing asset tags are shown clearly. Each draft stores a facility snapshot, a verified inspector, and versioned checklist answers. The question definitions live in `server/src/checklist-templates.json`; an additive migration adds their JSONB storage. Final submission and report revisions remain future work. See [inspection start](inspection-start.md) before extending this feature.
+We reuse `Facility` and define `Inspection` beside its API calls. Missing asset tags are shown clearly. Each inspection stores a facility snapshot, a verified inspector, and versioned checklist answers. The question definitions live in `server/src/checklist-templates.json`; migrations add checklist storage, photo references, a failure flag, and submission time. Report revisions and alerts remain future work. See [inspection start](inspection-start.md) before extending this feature.
 
 
 - [Phone compact summary](previews/phone-map.jpg)

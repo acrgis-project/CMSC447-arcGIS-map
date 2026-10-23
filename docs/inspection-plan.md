@@ -1,6 +1,6 @@
 # Inspection feature plan
 
-I want us to build inspections in small steps, starting with selecting and confirming the right facility. This plan follows SRS version 1.0, dated September 29, 2026. The button, facility confirmation, Express API, PostgreSQL drafts, checklist responses and validation, and inspection photos are now implemented. The inspector is verified through ArcGIS. See [inspection start](inspection-start.md) for what works today. Final submission remains planned.
+I want us to build inspections in small steps, starting with selecting and confirming the right facility. This plan follows SRS version 1.0, dated September 29, 2026. The button, facility confirmation, Express API, PostgreSQL drafts, checklist responses and validation, inspection photos, and basic submission are now implemented. The inspector is verified through ArcGIS. See [inspection start](inspection-start.md) for what works today. Alerts, submitted-report history, and revision controls remain planned.
 
 ## First step
 
@@ -15,7 +15,7 @@ Select BMP → Start Inspection → Confirm facility → Inspection form
 3. Show those values together and ask **Is this the facility you are inspecting?** The user can confirm and continue, or return to the map. Keep the facility name and ID visible while filling out the form.
 4. Open the form using that confirmed copy. On phones, use a full-screen form; on tablets and desktop, use a roomy panel. Keep the map mounted underneath so returning preserves the map position. Move keyboard focus into the form and return it to the start button on close.
 
-The first deliverable covers the button, passing data, confirmation, and the form entry screen. We now have the nine-page CBLP verification checklist PDF; see [the checklist guide](checklist-guide.md) for its four form families and proposed mappings. We still need UMBC to confirm applicability to monthly inspections and uncovered facility types. Draft saving works; final submission needs approved checklist rules. We should never display “Saved” for data that exists only in browser memory.
+The first deliverable covers the button, passing data, confirmation, and the form entry screen. We now have the nine-page CBLP verification checklist PDF; see [the checklist guide](checklist-guide.md) for its four form families and proposed mappings. We still need UMBC to confirm applicability to monthly inspections and uncovered facility types. Basic submission works with provisional checklist and result rules that need approval. We should never display “Saved” for data that exists only in browser memory.
 
 ## A data gap we need to handle
 
@@ -61,7 +61,7 @@ Comments should explain the few important decisions, such as why we copy the fac
 | 3. Save and submit | Express API, PostgreSQL storage, authenticated access, saved drafts, reliable submission, photos, failure email | Storage and role decisions, photo requirements, alert recipients |
 | 4. History and corrections | Report filters, inspection detail view, permitted corrections, PDF and annual exports | Revision permissions and approved export format |
 
-Draft/submitted describe the workflow. The CBLP form has three verification outcomes: functioning properly, needs maintenance/rehabilitation, and recommended downgrade. Preserve those separately and agree with UMBC on how they map to the SRS's passed/failed status and email alerts. The server should verify identity, permissions, required fields, and facility association before saving. Show success only after storage succeeds, prevent duplicate submissions, and preserve entered values when a request fails. Use server-checked versions when editing saved records so two people cannot silently overwrite each other.
+Draft/submitted describe the workflow. The CBLP form has three verification outcomes: functioning properly, needs maintenance/rehabilitation, and recommended downgrade. The app now applies a provisional pass/fail mapping; agree with UMBC on final behavior and email alerts. The server verifies identity, permissions, required fields, and facility association before saving. It shows success only after storage succeeds, prevents duplicate submissions, and preserves entered values when a request fails. Server-checked versions prevent silent overwrites.
 
 Before finalizing storage, verify that BMP IDs are unique and stable and decide the durable link to the source facility. Keep a snapshot of the facility values used in the report so future GIS edits do not rewrite old reports. ArcGIS ObjectIDs should not be assumed to remain unchanged after republishing.
 

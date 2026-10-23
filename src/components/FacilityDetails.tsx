@@ -1,15 +1,42 @@
 // This panel shows details for the BMP selected on the map.
 import { hasFacilityId, type Facility } from "../gis/facilities";
+import { useEffect, useState } from 'react';
+import { latestInspection, type LatestInspection } from '../features/inspections/inspectionApi';
+import { inspectionPreviewEnabled } from '../features/inspections/inspectionPreview';
 
 // A null facility means no BMP is selected yet.
 type Props = {
   facility: Facility | null;
   canStartInspection: boolean;
   onStartInspection: (facility: Facility) => void;
+  inspectionStatusRefresh: number;
 };
 
 // Show the selected BMP fields, or a short prompt when nothing is selected.
-export default function FacilityDetails({ facility, canStartInspection, onStartInspection }: Props) {
+export default function FacilityDetails({ facility, canStartInspection, onStartInspection,
+  inspectionStatusRefresh }: Props) {
+  const [latest, setLatest] = useState<LatestInspection | null>(null);
+  const [latestLoading, setLatestLoading] = useState(false);
+  const [latestError, setLatestError] = useState('');
+  const bmpId = facility?.bmpId;
+
+  useEffect(() => {
+    if (!bmpId || !canStartInspection || inspectionPreviewEnabled || bmpId === 'Not available') {
+      setLatest(null);
+      setLatestLoading(false);
+      setLatestError('');
+      return;
+    }
+    let active = true;
+    setLatestLoading(true);
+    setLatestError('');
+    void latestInspection(bmpId).then((record) => {
+      if (active) setLatest(record);
+    }).catch((cause) => {
+      if (active) setLatestError(cause instanceof Error ? cause.message : 'Could not load inspection status.');
+    }).finally(() => { if (active) setLatestLoading(false); });
+    return () => { active = false; };
+  }, [bmpId, canStartInspection, inspectionStatusRefresh]);
   // Use the BMP ID as the heading when the name is missing.
   const title = facility
     ? facility.bmpName === "Not available" ? facility.bmpId : facility.bmpName
@@ -29,6 +56,14 @@ export default function FacilityDetails({ facility, canStartInspection, onStartI
             <dt>Type</dt><dd>{facility.type}</dd>
             <dt>SWM number</dt><dd>{facility.trackingNumber}</dd>
           </dl>
+          {!inspectionPreviewEnabled && canStartInspection && <div className="facility-latest-inspection" aria-live="polite">
+            <h3>Latest submitted inspection</h3>
+            {latestLoading ? <p>Loading status...</p>
+              : latestError ? <p role="alert">{latestError}</p>
+              : latest ? <p><strong>{{ pending: 'Pending', review: 'Review required', pass: 'Pass', fail: 'Fail' }[latest.result.status]}</strong> · {latest.inspectionDate}<br />
+                Submitted {new Date(latest.submittedAt).toLocaleString()}</p>
+              : <p>No submitted inspection yet.</p>}
+          </div>}
           <button
             type="button"
             disabled={!canStartInspection || !hasFacilityId(facility)}

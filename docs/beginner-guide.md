@@ -93,6 +93,6 @@ In the hook, `facility` is one object or `null`. `searchResults` is a list of re
 
 ## What is not in this app yet
 
-The app now has React, ArcGIS, an Express API, and PostgreSQL inspection drafts. The confirmed facility and verified ArcGIS inspector are associated with each draft. Date and notes can be saved and reopened. Completed checklists, final submission/history, photo storage, email alerts, admin settings, and administrator permissions remain future work. See [inspection start](inspection-start.md) for the files and variables.
+The app now has React, ArcGIS, an Express API, and PostgreSQL inspection drafts and submissions. The confirmed facility and verified ArcGIS inspector are associated with each record. Date, notes, checklist answers, and photo references are saved; completed inspections can be submitted and the facility panel shows the latest result. Submitted-report history, email alerts, admin settings, and administrator permissions remain future work. See [inspection start](inspection-start.md) for the files and variables.
 
 The SRS Word file is currently alongside the project in the `agents` folder, rather than inside this `app` folder. Teammates will need access to that SRS document as well as the code repository.

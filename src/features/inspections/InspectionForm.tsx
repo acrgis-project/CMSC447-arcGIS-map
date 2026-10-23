@@ -5,13 +5,14 @@ import FacilityConfirmation from "./FacilityConfirmation";
 import ChecklistEditor from './ChecklistEditor';
 import PhotoUploader from './PhotoUploader';
 import type { Checklist } from './checklist';
-import { startInspection, saveInspection, InspectionApiError, type Inspection } from './inspectionApi';
+import { startInspection, saveInspection, submitInspection, InspectionApiError, type Inspection } from './inspectionApi';
 import { inspectionPreviewEnabled } from './inspectionPreview';
 import "./inspections.css";
 
 type Props = {
   facility: Facility;
   onClose: () => void;
+  onSubmitted: () => void;
 };
 
 // Use the inspector's local date so an evening inspection does not become tomorrow.
@@ -20,12 +21,14 @@ function today(): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-export default function InspectionForm({ facility, onClose }: Props) {
+export default function InspectionForm({ facility, onClose, onSubmitted }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [pendingPhotoCount, setPendingPhotoCount] = useState(0);
+  const [submittedPhotoCount, setSubmittedPhotoCount] = useState<number | null>(null);
   const requestPending = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState('');
@@ -35,7 +38,7 @@ export default function InspectionForm({ facility, onClose }: Props) {
   const [notes, setNotes] = useState("");
   const [checklist, setChecklist] = useState<Checklist | null>(null);
   const [checklistErrors, setChecklistErrors] = useState<Record<string, string>>({});
-  const isDirty = inspection !== null && (inspectionDate !== inspection.inspectionDate || notes !== inspection.notes
+  const isDirty = inspection?.status === 'draft' && (inspectionDate !== inspection.inspectionDate || notes !== inspection.notes
     || JSON.stringify(checklist) !== JSON.stringify(inspection.checklist));
 
   // Only open the form after the server has created or retrieved this inspector's draft.
@@ -62,7 +65,7 @@ export default function InspectionForm({ facility, onClose }: Props) {
 
   // Update our saved copy only after PostgreSQL confirms the change.
   async function saveDraft(requireComplete = false) {
-    if (!inspection || requestPending.current) return;
+    if (!inspection || inspection.status !== 'draft' || requestPending.current) return;
     requestPending.current = true;
     setBusy(true);
     setError(null);
@@ -80,6 +83,37 @@ export default function InspectionForm({ facility, onClose }: Props) {
         if (Object.keys(error.fields).length) dialog.current?.scrollTo({ top: 0, behavior: 'smooth' });
       }
       setError(error instanceof Error ? error.message : 'Could not save the draft.');
+    } finally {
+      requestPending.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function submitDraft() {
+    if (!inspection || inspection.status !== 'draft' || requestPending.current || photoBusy) return;
+    if (pendingPhotoCount) {
+      setError('Upload or clear the selected photos before submitting.');
+      return;
+    }
+    if (!dialog.current?.querySelector<HTMLFormElement>('form.inspection-fields')?.reportValidity()) return;
+    requestPending.current = true;
+    setBusy(true);
+    setError(null);
+    setChecklistErrors({});
+    setMessage('');
+    try {
+      const result = await submitInspection(inspection, inspectionDate, notes, checklist);
+      setInspection(result.inspection);
+      setChecklist(result.inspection.checklist);
+      setSubmittedPhotoCount(result.photoCount);
+      onSubmitted();
+      heading.current?.focus();
+    } catch (cause) {
+      if (cause instanceof InspectionApiError) {
+        setChecklistErrors(cause.fields);
+        if (Object.keys(cause.fields).length) dialog.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      setError(cause instanceof Error ? cause.message : 'Could not submit the inspection.');
     } finally {
       requestPending.current = false;
       setBusy(false);
@@ -111,7 +145,8 @@ export default function InspectionForm({ facility, onClose }: Props) {
 
   function closeForm() {
     if (requestPending.current || photoBusy) return;
-    if (isDirty && !window.confirm("Discard these inspection entries? They have not been saved.")) return;
+    if (inspection?.status === 'draft' && isDirty
+      && !window.confirm("Discard these inspection entries? They have not been saved.")) return;
     onClose();
   }
 
@@ -127,7 +162,8 @@ export default function InspectionForm({ facility, onClose }: Props) {
         <div>
           <p className="eyebrow">{facilityConfirmed ? "Inspection details" : "Start inspection"}</p>
           <h2 ref={heading} tabIndex={-1} id="inspection-title">
-            {facilityConfirmed ? "Inspection draft" : "Confirm your facility"}
+            {inspection?.status === 'submitted' ? 'Inspection submitted'
+              : facilityConfirmed ? "Inspection draft" : "Confirm your facility"}
           </h2>
         </div>
         <button type="button" className="text-button" disabled={busy || photoBusy} onClick={closeForm}>Back to map</button>
@@ -136,7 +172,8 @@ export default function InspectionForm({ facility, onClose }: Props) {
       <div className="inspection-body">
         <p id="inspection-draft-notice" className="inspection-notice">
           {inspectionPreviewEnabled ? 'Preview only. Uses a demo inspector. No database writes; refreshing clears all demo changes.'
-            : inspection ? 'Draft inspection. Save your changes before closing. This is not a submitted report.'
+            : inspection?.status === 'submitted' ? 'Submission saved. This inspection is now read-only.'
+            : inspection ? 'Draft inspection. Save your changes before closing or submit the completed checklist.'
             : 'Confirm this facility to create or reopen your saved inspection draft.'}
         </p>
         {error && <p role="alert" className="inspection-notice">{error}</p>}
@@ -147,7 +184,22 @@ export default function InspectionForm({ facility, onClose }: Props) {
           onConfirm={() => void confirmFacility()}
         />}
 
-        {inspection && (
+        {inspection?.status === 'submitted' && <section className="inspection-confirmation" role="status">
+          <h3>Inspection submitted</h3>
+          <p><strong>{inspection.result.status === 'fail' ? 'Fail' : 'Pass'}</strong> · {inspection.facility.bmpName} ({inspection.facility.bmpId})</p>
+          <p>Inspection date: {inspection.inspectionDate}<br />
+            Submitted: {inspection.submittedAt ? new Date(inspection.submittedAt).toLocaleString() : 'Just now'}<br />
+            Record ID: {inspection.id}<br />
+            Photos saved: {submittedPhotoCount ?? 0}</p>
+          <p className="inspection-submitted-notes"><strong>Notes:</strong> {inspection.notes || 'None entered.'}</p>
+          {inspection.result.flagged && <p className="inspection-result-flag">Failed inspection flagged for follow-up.</p>}
+          <p>The facility panel shows the newest submitted inspection by inspection date. No email alert is sent by this step.</p>
+          <PhotoUploader inspectionId={inspection.id} onUploadBusyChange={setPhotoBusy}
+            onPendingPhotosChange={setPendingPhotoCount} disabled readOnly />
+          <button type="button" onClick={closeForm}>Back to map</button>
+        </section>}
+
+        {inspection?.status === 'draft' && (
           <form className="inspection-fields" aria-label="Inspection details" onSubmit={(event) => { event.preventDefault(); void saveDraft(); }}>
             <h3>Inspection information</h3>
             <p className="inspection-note">Record ID: {inspection.id}<br />
@@ -195,13 +247,16 @@ export default function InspectionForm({ facility, onClose }: Props) {
               {isDirty && <p>Showing the last saved result. Save the draft to recalculate it from your changes.</p>}
               <ul>{inspection.result.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
             </section>}
-            {!inspectionPreviewEnabled && <PhotoUploader inspectionId={inspection.id} onUploadBusyChange={setPhotoBusy} />}
+            {!inspectionPreviewEnabled && <PhotoUploader inspectionId={inspection.id} onUploadBusyChange={setPhotoBusy}
+              onPendingPhotosChange={setPendingPhotoCount} disabled={busy} />}
             <div className="inspection-actions">
               <button type="submit" disabled={busy || !isDirty}>{busy ? 'Saving...' : inspectionPreviewEnabled ? 'Keep demo changes' : 'Save draft'}</button>
               {!inspectionPreviewEnabled && <button type="button" disabled={busy}
                 onClick={() => void saveDraft(true)}>Check required answers and save</button>}
+              {!inspectionPreviewEnabled && <button type="button" disabled={busy || photoBusy}
+                onClick={() => void submitDraft()}>Submit inspection</button>}
             </div>
-            {!inspectionPreviewEnabled && <p className="inspection-note">A complete checklist remains a draft. Final report submission is not available yet.</p>}
+            {!inspectionPreviewEnabled && <p className="inspection-note">Submission saves the current date, notes, and checklist answers with all uploaded photos. Required answers must be complete, and answers marked for review must be resolved.</p>}
           </form>
         )}
       </div>

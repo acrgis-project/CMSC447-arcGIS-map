@@ -51,7 +51,7 @@ Pages 3, 5, 7, and 9 contain three final verification choices:
 
 Preserve these outcomes. A single-choice control is a proposed UI improvement, subject to confirmation. Keep actions and referrals with the report. The source states a one-year action window but does not define our application's scheduling or reminder rules.
 
-The app now uses an explicit provisional result rule. An absent BMP, a maintenance/rehabilitation outcome, or a recommended downgrade yields **Fail** and sets a stored failed-inspection flag. A **Pass** requires all required answers, a present BMP, the functioning outcome, no observed or unverifiable section issues, and affirmative shaded verifications. If the outcome says functioning but issues or negative/unverifiable verifications remain, the result is **Review required**; issue checkboxes alone do not automatically fail an inspection. Otherwise an incomplete checklist is **Pending**. A failure can be flagged on a partial draft, but the UI marks it provisional until all required answers are complete. The result is recalculated from saved answers; it does not submit the inspection or send an email. UMBC still needs to approve this mapping before production submission and alerts.
+The app now uses an explicit provisional result rule. An absent BMP, a maintenance/rehabilitation outcome, or a recommended downgrade yields **Fail** and sets a stored failed-inspection flag. A **Pass** requires all required answers, a present BMP, the functioning outcome, no observed or unverifiable section issues, and affirmative shaded verifications. If the outcome says functioning but issues or negative/unverifiable verifications remain, the result is **Review required**; issue checkboxes alone do not automatically fail an inspection. Otherwise an incomplete checklist is **Pending**. A failure can be flagged on a partial draft, but the UI marks it provisional until all required answers are complete. Draft results are recalculated from saved answers; submission freezes the final result with the record. Submission does not send an email. UMBC still needs to approve this mapping before production rollout and alerts.
 
 Re-inspection means a new site inspection to check corrective work. A report revision means correcting a record of an existing inspection. Keep them distinct. When storage is added, a re-inspection can link back to the earlier report and its actions; a revision should preserve the original record and its change history.
 
@@ -59,7 +59,7 @@ Re-inspection means a new site inspection to check corrective work. A report rev
 
 The UI now has a shared header and section component for all four PDF families. Drafts store question IDs, answers, and the checklist version in PostgreSQL. Partial answers can be saved; the separate validation action checks all required answers without submitting a report. Facility-to-form mappings still need UMBC approval.
 
-The current user flow is **Confirm facility → Inspection information → Choose checklist → Checklist sections → Outcome and actions → Save and review result**. Real submission remains a later step. A progress indicator, section-linked photos, and linked re-inspections would be useful additions. Reminders and a visual form builder can wait for an actual requirement.
+The current user flow is **Confirm facility → Inspection information → Choose checklist → Checklist sections → Outcome and actions → Save and review result → Submit inspection**. Submission requires complete answers and a Pass or Fail result; Review required must be resolved first. A progress indicator, section-linked photos, and linked re-inspections would be useful additions. Reminders and a visual form builder can wait for an actual requirement.
 
 The PDF contains no detected interactive form fields. We will build React inputs from the paper layout, rather than relying on existing PDF fields. The original stays unchanged in `agents/`; it is currently outside the app repository.
 
@@ -71,4 +71,4 @@ The PDF contains no detected interactive form fields. We will build React inputs
 - What are the plan-number mapping, missing-asset-tag rule, and process when a BMP is absent?
 - Who can revise reports, and how should re-inspections link to corrective actions?
 
-See [the implementation plan](inspection-plan.md) for SRS coverage and the staged rollout. The [initial inspection flow](inspection-start.md) and checklist draft storage are implemented; final report submission remains pending.
+See [the implementation plan](inspection-plan.md) for SRS coverage and the staged rollout. The [inspection flow](inspection-start.md), checklist draft storage, and basic submission are implemented; approval of the checklist mappings and result rule remains pending.
