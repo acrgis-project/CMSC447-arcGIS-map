@@ -17,9 +17,10 @@ const inspector = { username: 'demo-inspector', name: 'Demo inspector' };
 const sampleDate = '2026-10-10T14:00:00.000Z';
 const initialNotes = 'Example inspection: inlet checked and light debris noted.';
 const revisedNotes = 'Example correction: debris was at the outlet, not the inlet.';
+const pendingResult = { status: 'pending' as const, complete: false, flagged: false, reasons: [] };
 
 function examples(): PreviewRecord[] {
-  const base = { facility: sampleFacility, inspector, inspectionDate: '2026-10-10', createdAt: sampleDate, updatedAt: sampleDate };
+  const base = { facility: sampleFacility, inspector, inspectionDate: '2026-10-10', createdAt: sampleDate, updatedAt: sampleDate, result: pendingResult };
   return [
     { ...base, id: 'DEMO-IN-PROGRESS', status: 'draft', version: 1, notes: 'Example visit still in progress.', checklist: null, revisions: [], revisionDraft: null },
     { ...base, id: 'DEMO-HISTORY', status: 'submitted', version: 2, notes: revisedNotes, checklist: null, revisionDraft: null,
@@ -52,7 +53,7 @@ export function startPreview(facility: Facility, inspectionDate: string) {
   const now = new Date().toISOString();
   const inspection: PreviewRecord = {
     id: `DEMO-${crypto.randomUUID()}`, facility: { ...facility }, inspector, status: 'draft',
-    inspectionDate, notes: '', checklist: null, version: 1, createdAt: now, updatedAt: now, revisions: [], revisionDraft: null,
+    inspectionDate, notes: '', checklist: null, result: pendingResult, version: 1, createdAt: now, updatedAt: now, revisions: [], revisionDraft: null,
   };
   publish([inspection, ...records]);
   return { inspection, resumed: false };

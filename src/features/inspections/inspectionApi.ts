@@ -4,6 +4,13 @@ import type { Facility } from '../../gis/facilities';
 import type { Checklist } from './checklist';
 import { inspectionPreviewEnabled, startPreview, savePreview } from './inspectionPreview';
 
+export type InspectionResult = {
+  status: 'pending' | 'review' | 'pass' | 'fail';
+  complete: boolean;
+  flagged: boolean;
+  reasons: string[];
+};
+
 export type Inspection = {
   id: string;
   facility: Facility;
@@ -12,6 +19,7 @@ export type Inspection = {
   inspectionDate: string;
   notes: string;
   checklist: Checklist | null;
+  result: InspectionResult;
   version: number;
   createdAt: string;
   updatedAt: string;

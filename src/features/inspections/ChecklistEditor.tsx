@@ -80,7 +80,7 @@ export default function ChecklistEditor({ checklist, onChange, errors, disabled 
 
   return <section className="checklist-editor" aria-labelledby="checklist-title">
     <h3 id="checklist-title">CBLP verification checklist</h3>
-    <p className="inspection-note">Choose the PDF form that applies to this facility. If none fits, leave it unselected and save the draft. No pass/fail report is calculated here.</p>
+    <p className="inspection-note">Choose the PDF form that applies to this facility. If none fits, leave it unselected and save the draft. The inspection result updates when checklist answers are saved.</p>
     <label className="checklist-text" htmlFor="checklist-template">Checklist family <span className="required-mark">Required</span>
       <select id="checklist-template" value={checklist?.templateId ?? ''} disabled={disabled}
         onChange={(event) => {

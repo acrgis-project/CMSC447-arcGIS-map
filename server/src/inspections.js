@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { HttpError } from './errors.js';
 import { validateChecklist } from './checklists.js';
+import { calculateInspectionResult } from './inspection-results.js';
 import { photoRoutes } from './photos.js';
 
 function validDate(value) {
@@ -17,6 +18,7 @@ function record(row) {
       username: row.inspector_username, name: row.inspector_name,
     }, status: row.status, inspectionDate: row.inspection_date,
     notes: row.notes, checklist: row.checklist ?? null,
+    result: calculateInspectionResult(row.checklist ?? null),
     version: row.version, createdAt: row.created_at, updatedAt: row.updated_at,
   };
 }
@@ -82,10 +84,13 @@ export function inspectionRoutes(pool, arcgis, photoStorageDir) {
       throw new HttpError(400, 'Check the date and notes before saving.');
     }
     const checkedChecklist = validateChecklist(checklist, requireComplete);
+    const inspectionResult = calculateInspectionResult(checkedChecklist);
     const result = await pool.query(`UPDATE inspections SET inspection_date=$4, notes=$5,
-      checklist=COALESCE($7::jsonb, checklist), version=version+1, updated_at=now() WHERE id=$1 AND inspector_org_id=$2
+      checklist=COALESCE($7::jsonb, checklist),
+      failed_flag=CASE WHEN $7::jsonb IS NULL THEN failed_flag ELSE $8 END,
+      version=version+1, updated_at=now() WHERE id=$1 AND inspector_org_id=$2
       AND inspector_username=$3 AND version=$6 AND status='draft' RETURNING *, inspection_date::text`,
-      [req.params.id, req.inspector.orgId, req.inspector.username, inspectionDate, notes, version, checkedChecklist]);
+      [req.params.id, req.inspector.orgId, req.inspector.username, inspectionDate, notes, version, checkedChecklist, inspectionResult.flagged]);
     if (!result.rowCount) throw new HttpError(409, 'This draft changed or is unavailable. Copy your unsaved notes, then close and reopen it.');
     res.json({ inspection: record(result.rows[0]), checklistValidated: requireComplete });
   });

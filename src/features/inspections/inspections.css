@@ -137,6 +137,20 @@
   outline: 3px solid #956100;
   outline-offset: 3px;
 }
+.inspection-result {
+  padding: 16px;
+  border: 2px solid #777;
+  border-radius: 10px;
+  background: #f7f7f4;
+}
+.inspection-result h3 { margin: 0 0 8px; }
+.inspection-result p { margin: 8px 0; }
+.inspection-result ul { margin: 10px 0 0; padding-left: 22px; }
+.inspection-result-label { font-size: 20px; font-weight: 700; }
+.inspection-result-pass { border-color: #277348; background: #edf7ef; }
+.inspection-result-review { border-color: #9a6500; background: #fff7e6; }
+.inspection-result-fail { border-color: #a32929; background: #fff0ee; }
+.inspection-result-flag { font-weight: 700; color: #861919; }
 
 /* Phones get the full screen and single-column fields for comfortable typing. */
 @media (max-width: 600px) {

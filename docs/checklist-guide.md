@@ -51,7 +51,7 @@ Pages 3, 5, 7, and 9 contain three final verification choices:
 
 Preserve these outcomes. A single-choice control is a proposed UI improvement, subject to confirmation. Keep actions and referrals with the report. The source states a one-year action window but does not define our application's scheduling or reminder rules.
 
-The SRS calls for passed/failed reports and failed-inspection emails. We need an approved mapping from these three verification choices to that behavior. Do not invent it or automatically fail a report because any issue checkbox is selected.
+The app now uses an explicit provisional result rule. An absent BMP, a maintenance/rehabilitation outcome, or a recommended downgrade yields **Fail** and sets a stored failed-inspection flag. A **Pass** requires all required answers, a present BMP, the functioning outcome, no observed or unverifiable section issues, and affirmative shaded verifications. If the outcome says functioning but issues or negative/unverifiable verifications remain, the result is **Review required**; issue checkboxes alone do not automatically fail an inspection. Otherwise an incomplete checklist is **Pending**. A failure can be flagged on a partial draft, but the UI marks it provisional until all required answers are complete. The result is recalculated from saved answers; it does not submit the inspection or send an email. UMBC still needs to approve this mapping before production submission and alerts.
 
 Re-inspection means a new site inspection to check corrective work. A report revision means correcting a record of an existing inspection. Keep them distinct. When storage is added, a re-inspection can link back to the earlier report and its actions; a revision should preserve the original record and its change history.
 
@@ -59,7 +59,7 @@ Re-inspection means a new site inspection to check corrective work. A report rev
 
 The UI now has a shared header and section component for all four PDF families. Drafts store question IDs, answers, and the checklist version in PostgreSQL. Partial answers can be saved; the separate validation action checks all required answers without submitting a report. Facility-to-form mappings still need UMBC approval.
 
-The current user flow is **Confirm facility → Inspection information → Choose checklist → Checklist sections → Outcome and actions → Check required answers and save**. Real submission remains a later step. A progress indicator, section-linked photos, and linked re-inspections would be useful additions. Automatic scoring, reminders, and a visual form builder can wait for an actual requirement.
+The current user flow is **Confirm facility → Inspection information → Choose checklist → Checklist sections → Outcome and actions → Save and review result**. Real submission remains a later step. A progress indicator, section-linked photos, and linked re-inspections would be useful additions. Reminders and a visual form builder can wait for an actual requirement.
 
 The PDF contains no detected interactive form fields. We will build React inputs from the paper layout, rather than relying on existing PDF fields. The original stays unchanged in `agents/`; it is currently outside the app repository.
 
@@ -67,7 +67,7 @@ The PDF contains no detected interactive form fields. We will build React inputs
 
 - Is this the approved monthly form, a permit-verification form, or a reference to adapt?
 - Which checklist applies to each GIS facility type, especially sand filters and ponds?
-- Which answers are required, and which outcomes trigger the SRS failure email?
+- Is the provisional pass/fail mapping appropriate, and which failed submissions trigger the SRS email?
 - What are the plan-number mapping, missing-asset-tag rule, and process when a BMP is absent?
 - Who can revise reports, and how should re-inspections link to corrective actions?
 

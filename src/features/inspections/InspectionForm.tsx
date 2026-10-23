@@ -186,6 +186,15 @@ export default function InspectionForm({ facility, onClose }: Props) {
             {!inspectionPreviewEnabled && <ChecklistEditor checklist={checklist}
               onChange={(next) => { setChecklist(next); setChecklistErrors({}); setError(null); setMessage(''); }}
               errors={checklistErrors} disabled={busy} />}
+            {!inspectionPreviewEnabled && <section className={`inspection-result inspection-result-${inspection.result.status}`}
+              aria-labelledby="inspection-result-title" aria-live="polite">
+              <h3 id="inspection-result-title">Inspection result</h3>
+              <p className="inspection-result-label">{{ pending: 'Pending', review: 'Review required', pass: 'Pass', fail: 'Fail' }[inspection.result.status]}</p>
+              {inspection.result.flagged && <p className="inspection-result-flag">Failed inspection flagged for follow-up.</p>}
+              {!inspection.result.complete && <p>Required checklist answers are incomplete. This result is provisional.</p>}
+              {isDirty && <p>Showing the last saved result. Save the draft to recalculate it from your changes.</p>}
+              <ul>{inspection.result.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+            </section>}
             {!inspectionPreviewEnabled && <PhotoUploader inspectionId={inspection.id} onUploadBusyChange={setPhotoBusy} />}
             <div className="inspection-actions">
               <button type="submit" disabled={busy || !isDirty}>{busy ? 'Saving...' : inspectionPreviewEnabled ? 'Keep demo changes' : 'Save draft'}</button>

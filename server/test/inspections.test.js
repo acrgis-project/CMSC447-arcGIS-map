@@ -125,6 +125,7 @@ test('draft ownership, retries, validation, persistence, and conflicting edits',
       { ...edits, version: 3, checklist: complete, requireComplete: true });
     assert.equal(checked.status, 200);
     assert.equal(checked.body.checklistValidated, true);
+    assert.equal(checked.body.inspection.result.status, 'pass');
     assert.equal((await call('GET', `/${draft.id}`)).body.inspection.checklist.answers.outcome, 'functioning');
     const reopened = await call('POST', '', input);
     assert.equal(reopened.body.inspection.notes, edits.notes);
@@ -135,6 +136,20 @@ test('draft ownership, retries, validation, persistence, and conflicting edits',
     assert.equal(stored.rows[0].facility_global_id, 'gis-global-id');
     assert.equal(stored.rows[0].checklist.templateId, 'vegetated');
     assert.equal(stored.rows[0].facility.location, 'Campus entrance');
+    assert.equal(stored.rows[0].failed_flag, false);
+    const maintenance = { ...complete, answers: { ...answers, outcome: 'maintenance',
+      maintenanceActions: 'Clean the inlet and restore flow.' } };
+    const failed = await call('PATCH', `/${draft.id}`,
+      { ...edits, version: 4, checklist: maintenance, requireComplete: true });
+    assert.equal(failed.status, 200);
+    assert.equal(failed.body.inspection.result.status, 'fail');
+    assert.equal(failed.body.inspection.result.flagged, true);
+    assert.equal((await call('GET', `/${draft.id}`)).body.inspection.result.status, 'fail');
+    assert.equal((await admin.query(`SELECT failed_flag FROM ${schema}.inspections WHERE id=$1`, [draft.id])).rows[0].failed_flag, true);
+    const corrected = await call('PATCH', `/${draft.id}`,
+      { ...edits, version: 5, checklist: complete, requireComplete: true });
+    assert.equal(corrected.body.inspection.result.status, 'pass');
+    assert.equal((await admin.query(`SELECT failed_flag FROM ${schema}.inspections WHERE id=$1`, [draft.id])).rows[0].failed_flag, false);
     await pool.query('UPDATE inspections SET facility_global_id=$1 WHERE id=$2', ['replaced-feature', draft.id]);
     assert.equal((await call('POST', '', input)).status, 409);
   } finally {
