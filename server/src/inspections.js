@@ -2,6 +2,8 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { HttpError } from './errors.js';
+import { validateChecklist } from './checklists.js';
+import { photoRoutes } from './photos.js';
 
 function validDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
@@ -14,11 +16,12 @@ function record(row) {
     id: row.id, facility: row.facility, inspector: {
       username: row.inspector_username, name: row.inspector_name,
     }, status: row.status, inspectionDate: row.inspection_date,
-    notes: row.notes, version: row.version, createdAt: row.created_at, updatedAt: row.updated_at,
+    notes: row.notes, checklist: row.checklist ?? null,
+    version: row.version, createdAt: row.created_at, updatedAt: row.updated_at,
   };
 }
 
-export function inspectionRoutes(pool, arcgis) {
+export function inspectionRoutes(pool, arcgis, photoStorageDir) {
   const router = Router();
   router.use(async (req, res, next) => {
     const match = req.get('authorization')?.match(/^Bearer (\S+)$/);
@@ -36,7 +39,9 @@ export function inspectionRoutes(pool, arcgis) {
     }
     const facility = await arcgis.facility(bmpId.trim(), req.arcgisToken);
     // Make the user review changed GIS values instead of silently attaching a different snapshot.
-    if (!confirmedFacility || Object.keys(facility.snapshot).some((key) => confirmedFacility[key] !== facility.snapshot[key])) {
+    // The map and server can round geometry centers differently; location is refreshed from GIS.
+    if (!confirmedFacility || Object.keys(facility.snapshot).some((key) =>
+      key !== 'location' && confirmedFacility[key] !== facility.snapshot[key])) {
       throw new HttpError(409, 'Facility details changed. Close this form, select the BMP again, and confirm its current details.');
     }
     const user = req.inspector;
@@ -71,15 +76,19 @@ export function inspectionRoutes(pool, arcgis) {
   });
 
   router.patch('/:id', async (req, res) => {
-    const { inspectionDate, notes, version } = req.body ?? {};
+    const { inspectionDate, notes, version, checklist, requireComplete = false } = req.body ?? {};
     if (!validDate(inspectionDate) || typeof notes !== 'string' || notes.length > 10000
-      || !Number.isInteger(version) || version < 1) throw new HttpError(400, 'Check the date and notes before saving.');
+      || !Number.isInteger(version) || version < 1 || typeof requireComplete !== 'boolean') {
+      throw new HttpError(400, 'Check the date and notes before saving.');
+    }
+    const checkedChecklist = validateChecklist(checklist, requireComplete);
     const result = await pool.query(`UPDATE inspections SET inspection_date=$4, notes=$5,
-      version=version+1, updated_at=now() WHERE id=$1 AND inspector_org_id=$2
+      checklist=COALESCE($7::jsonb, checklist), version=version+1, updated_at=now() WHERE id=$1 AND inspector_org_id=$2
       AND inspector_username=$3 AND version=$6 AND status='draft' RETURNING *, inspection_date::text`,
-      [req.params.id, req.inspector.orgId, req.inspector.username, inspectionDate, notes, version]);
+      [req.params.id, req.inspector.orgId, req.inspector.username, inspectionDate, notes, version, checkedChecklist]);
     if (!result.rowCount) throw new HttpError(409, 'This draft changed or is unavailable. Copy your unsaved notes, then close and reopen it.');
-    res.json({ inspection: record(result.rows[0]) });
+    res.json({ inspection: record(result.rows[0]), checklistValidated: requireComplete });
   });
+  router.use('/:id/photos', photoRoutes(pool, photoStorageDir));
   return router;
 }

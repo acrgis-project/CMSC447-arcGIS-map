@@ -1,0 +1,9 @@
+.inspection-photos { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--border); }
+.inspection-photos h3, .inspection-photos p { margin: 0; }
+.inspection-photos > button { justify-self: start; }
+.inspection-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.inspection-photo-grid figure { min-width: 0; margin: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.inspection-photo-grid img, .inspection-photo-unavailable { display: block; width: 100%; height: 130px; object-fit: cover; background: #f0f0ed; }
+.inspection-photo-unavailable { display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+.inspection-photo-grid figcaption { padding: 8px; overflow-wrap: anywhere; font-size: 13px; }
+.inspection-photo-grid small { display: block; margin-top: 4px; color: var(--muted); }

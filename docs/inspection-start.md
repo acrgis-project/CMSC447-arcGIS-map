@@ -1,12 +1,12 @@
 # Inspection drafts
 
-**Current testing mode:** `VITE_INSPECTION_PREVIEW=true`. Inspection actions use browser memory, and the API rejects database writes. Refreshing resets the examples and any changes. Existing database records are not loaded into the preview or modified. The saved-draft behavior below applies only when preview mode is explicitly disabled.
+**Normal mode:** Starting an inspection creates or reopens a saved PostgreSQL draft. Set `VITE_INSPECTION_PREVIEW=true` for the optional memory-only demo. In preview mode the API rejects database writes, refreshing resets demo changes, and existing records are not shown or modified.
 
 I added real inspection drafts. Select a BMP, press **Start Inspection**, and confirm the facility. The server checks the ArcGIS account and current facility details, then creates a PostgreSQL record before opening the electronic form. If I already have a draft for that BMP, it reopens it.
 
-The draft has its own UUID, the facility service URL and BMP ID, a GIS GlobalID when available, a snapshot of the facility fields, the verified inspector username/organization/name, dates, notes, and a version number. The asset tag stays empty when GIS does not provide one. We do not use the SWM number as an asset tag.
+The draft has its own UUID, the facility service URL and BMP ID, a GIS GlobalID when available, a snapshot of the facility fields including location, the verified inspector username/organization/name, dates, notes, and a version number. The form fills today's local date for a new draft and restores the saved date when reopening one. Facility ID, asset tag, type, and location are shown as read-only ArcGIS values. The asset tag stays empty when GIS does not provide one. We do not use the SWM number as an asset tag. Older drafts without a saved location show "Not available."
 
-The inspector comes from the signed-in ArcGIS account and cannot be typed over. **Save draft** saves the date and notes. The last-saved time changes only after the server succeeds. Closing with unsaved edits warns first. Reopen through the same facility and account to continue. A draft is not a submitted inspection or a completed checklist.
+The inspector comes from the signed-in ArcGIS account and cannot be typed over. Choose one of the four CBLP verification form families if it applies to the facility. **Save draft** stores date, notes, and partial checklist answers. **Check required answers and save** checks the required header, section, and final verification responses on the server, then saves a complete checklist while keeping the record a draft. The last-saved time changes only after the server succeeds. Closing with unsaved edits warns first. Reopen through the same facility and account to continue. This does not submit a report or trigger email.
 
 ## Where to add code
 
@@ -27,7 +27,7 @@ Records survive container restarts in the `postgres_data` volume. Do not use `do
 
 The server accepts only the configured UMBC organization and restricts draft reads/edits to their creator. This is not the future administrator permissions system. Tokens are used to verify requests and are never stored in PostgreSQL or logged. Facility snapshots stay as they were when the draft started; source GIS edits are separate.
 
-Next: approved CBLP questions and checklist versions, validation for completed forms, final submission, photos, history, and report revisions. We still need the real asset-tag mapping and approved checklist mappings, especially for ponds and sand filters. See [checklist guide](checklist-guide.md).
+The CBLP questions are stored with a template version in PostgreSQL. The database applies additive checklist and photo-reference migrations on startup. Inspectors can select multiple JPEG, PNG, or WebP photos, upload them to the current draft, and preview them when the draft is reopened. Each inspection allows 20 photos of up to 10 MB each. Photo files live in the private `photo_data` Docker volume; PostgreSQL stores their inspection association, file reference, name, type, size, and upload time. Only the owning inspector can list or view them. Back up the database and photo volume together. Next: approved facility-to-form mappings, final submission, history, and report revisions. We still need the real asset-tag mapping and approved checklist mappings, especially for ponds and sand filters. See [checklist guide](checklist-guide.md).
 
 ## Checks
 
@@ -47,6 +47,6 @@ The fictional `DEMO-` records let us try the UI without creating real reports. T
 
 `InspectionHistory.tsx` owns the list filters, open entry, and editor inputs. `inspectionPreview.ts` holds temporary records and their version snapshots. `inspection-history.css` styles the cards and timeline. `inspectionApi.ts` sends start/save actions to that memory store while preview is enabled. The Express write guard also blocks POST/PATCH/DELETE in case an older tab still tries to save.
 
-Preview is the default for this branch. Keep `VITE_INSPECTION_PREVIEW=true` while testing. Changing it to `false` and recreating the web/API containers deliberately restores real draft storage and hides the demo history tab. The prototype is not a finished backend history/revision feature; permissions, persisted version history, and completed-checklist rules still need implementation.
+Saved drafts are the default. Setting `VITE_INSPECTION_PREVIEW=true` and recreating the web/API containers opens the demo history tab and blocks database writes. The prototype is not a finished backend history/revision feature; administrator permissions and persisted version history still need implementation.
 
 Preview checks passed: the production build, temporary draft/revision updates, preserving previous versions, reset, and the API write guard. I also completed a demo revision in the browser and checked the phone drawer. A database row count and content checksum matched before and after testing; existing records were unchanged.

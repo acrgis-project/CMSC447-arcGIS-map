@@ -1,6 +1,27 @@
 // Verify the signed-in account and read facility values from our configured GIS service.
 import { HttpError } from './errors.js';
 
+function locationFromGeometry(geometry) {
+  if (!geometry) return 'Not available';
+  const points = Number.isFinite(geometry.x) && Number.isFinite(geometry.y)
+    ? [[geometry.x, geometry.y]]
+    : (geometry.rings ?? geometry.paths ?? [geometry.points ?? []]).flat();
+  let minLongitude = Infinity, maxLongitude = -Infinity;
+  let minLatitude = Infinity, maxLatitude = -Infinity;
+  for (const point of points) {
+    if (!Array.isArray(point) || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) continue;
+    minLongitude = Math.min(minLongitude, point[0]);
+    maxLongitude = Math.max(maxLongitude, point[0]);
+    minLatitude = Math.min(minLatitude, point[1]);
+    maxLatitude = Math.max(maxLatitude, point[1]);
+  }
+  if (!Number.isFinite(minLongitude)) return 'Not available';
+  const longitude = (minLongitude + maxLongitude) / 2;
+  const latitude = (minLatitude + maxLatitude) / 2;
+  if (longitude < -180 || longitude > 180 || latitude < -90 || latitude > 90) return 'Not available';
+  return `Approx. ${latitude.toFixed(5)}, ${longitude.toFixed(5)} (lat, lon)`;
+}
+
 export function createArcgis(config, request = fetch) {
   async function read(url, token, parameters = {}) {
     let response;
@@ -59,11 +80,13 @@ export function createArcgis(config, request = fetch) {
     const tag = field([config.assetTagField, 'Asset_Tag', 'Asset Tag', 'AssetTag']);
     const type = field([config.typeField, 'Facility_T']);
     const swm = field([config.trackingField, 'SWM_Tracki']);
+    const location = field([config.locationField, 'Location', 'Facility Location', 'Site Address',
+      'Address', 'Longitude, Latitude', 'Latitude, Longitude']);
     // Field names come from service metadata; values are escaped before forming SQL.
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(id)) throw new HttpError(503, 'Unsupported BMP ID field name.');
     const data = await read(`${url}/query`, token, {
       where: `${id} = '${bmpId.replace(/'/g, "''")}'`,
-      outFields: '*', returnGeometry: 'false', resultRecordCount: '2',
+      outFields: '*', returnGeometry: 'true', outSR: '4326', resultRecordCount: '2',
     });
     if (!data.features?.length) throw new HttpError(404, 'This BMP no longer exists or is not accessible.');
     if (data.features.length !== 1 || data.exceededTransferLimit) {
@@ -77,6 +100,7 @@ export function createArcgis(config, request = fetch) {
       snapshot: {
         bmpId: value(id), bmpName: value(name) || 'Not available', assetTag: value(tag),
         type: value(type) || 'Not available', trackingNumber: value(swm) || 'Not available',
+        location: value(location) || locationFromGeometry(data.features[0].geometry),
       },
     };
   }

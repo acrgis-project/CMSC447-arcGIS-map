@@ -2,7 +2,7 @@
 import type { Facility } from '../../gis/facilities';
 import type { Inspection } from './inspectionApi';
 
-export const inspectionPreviewEnabled = import.meta.env?.VITE_INSPECTION_PREVIEW !== 'false';
+export const inspectionPreviewEnabled = import.meta.env?.VITE_INSPECTION_PREVIEW === 'true';
 
 // A revision changes a report. A new site visit gets a separate inspection record.
 export type PreviewRevision = { number: number; date: string; author: string; reason: string; notes: string };
@@ -21,8 +21,8 @@ const revisedNotes = 'Example correction: debris was at the outlet, not the inle
 function examples(): PreviewRecord[] {
   const base = { facility: sampleFacility, inspector, inspectionDate: '2026-10-10', createdAt: sampleDate, updatedAt: sampleDate };
   return [
-    { ...base, id: 'DEMO-IN-PROGRESS', status: 'draft', version: 1, notes: 'Example visit still in progress.', revisions: [], revisionDraft: null },
-    { ...base, id: 'DEMO-HISTORY', status: 'submitted', version: 2, notes: revisedNotes, revisionDraft: null,
+    { ...base, id: 'DEMO-IN-PROGRESS', status: 'draft', version: 1, notes: 'Example visit still in progress.', checklist: null, revisions: [], revisionDraft: null },
+    { ...base, id: 'DEMO-HISTORY', status: 'submitted', version: 2, notes: revisedNotes, checklist: null, revisionDraft: null,
       revisions: [
         { number: 1, date: sampleDate, author: inspector.name, reason: 'Original example report', notes: initialNotes },
         { number: 2, date: '2026-10-11T15:00:00.000Z', author: inspector.name, reason: 'Corrected the location of debris', notes: revisedNotes },
@@ -52,7 +52,7 @@ export function startPreview(facility: Facility, inspectionDate: string) {
   const now = new Date().toISOString();
   const inspection: PreviewRecord = {
     id: `DEMO-${crypto.randomUUID()}`, facility: { ...facility }, inspector, status: 'draft',
-    inspectionDate, notes: '', version: 1, createdAt: now, updatedAt: now, revisions: [], revisionDraft: null,
+    inspectionDate, notes: '', checklist: null, version: 1, createdAt: now, updatedAt: now, revisions: [], revisionDraft: null,
   };
   publish([inspection, ...records]);
   return { inspection, resumed: false };

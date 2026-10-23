@@ -33,7 +33,7 @@ Only the BMP facility layer is shown. The current service's BMP sublayer is ID 1
 
 Search matches part of a BMP ID or asset tag without case sensitivity. Selecting a match highlights it, zooms the map, and updates the facility details. The asset tag field name still needs confirmation; set `VITE_ARCGIS_ASSET_TAG_FIELD` in `.env` when it is known.
 
-Facility details also show Location (SCRUM-110). The app uses a saved location/address field when available, or approximate latitude/longitude from the point or shape's bounding-box center. Set `VITE_ARCGIS_LOCATION_FIELD` if the field has a different name. Missing or unsupported geometry shows "Not available."
+Facility details and new inspection drafts show Location (SCRUM-110). The app uses a saved location/address field when available, or approximate latitude/longitude from the point or shape's bounding-box center. Set `VITE_ARCGIS_LOCATION_FIELD` if the field has a different name; Compose passes the same mapping to the API, which obtains the saved draft's location directly from ArcGIS. Missing or unsupported geometry shows "Not available."
 
 Make a branch for each story, keep `.env` local, and pull the latest branch before editing. Run `npm run build` from the `app` folder before sharing a change. For layout changes, check a phone, tablet portrait, tablet landscape, and desktop. See the [beginner guide](beginner-guide.md) and [project structure](project-structure.md) for more detail.
 
@@ -51,4 +51,4 @@ To inspect saved records locally: `docker compose exec db psql -U stormwater -d 
 
 ## Temporary history testing
 
-Keep `VITE_INSPECTION_PREVIEW=true` in `.env` and run `docker compose up --build -d` after changing modes. The frontend uses in-memory examples and the API rejects inspection writes. Existing records remain in PostgreSQL but are not shown by the demo. Neither localStorage nor sessionStorage stores inspection changes. Refreshing clears them. Recreating the API as well as the frontend matters because both enforce the chosen mode.
+Set `VITE_INSPECTION_PREVIEW=true` in `.env` and run `docker compose up --build -d` to try the history and revision demo. The frontend uses in-memory examples and the API rejects inspection writes. Existing records remain in PostgreSQL but are not shown by the demo. Neither localStorage nor sessionStorage stores inspection changes. Refreshing clears them. Remove the setting or set it to `false` to return to saved drafts. Recreating the API as well as the frontend matters because both enforce the chosen mode.

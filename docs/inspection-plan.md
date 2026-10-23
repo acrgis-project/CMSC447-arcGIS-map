@@ -1,6 +1,6 @@
 # Inspection feature plan
 
-I want us to build inspections in small steps, starting with selecting and confirming the right facility. This plan follows SRS version 1.0, dated September 29, 2026. The button, facility confirmation, Express API, PostgreSQL drafts, and date/notes form are now implemented. The inspector is verified through ArcGIS. See [inspection start](inspection-start.md) for what works today. Checklist completion and final submission remain planned.
+I want us to build inspections in small steps, starting with selecting and confirming the right facility. This plan follows SRS version 1.0, dated September 29, 2026. The button, facility confirmation, Express API, PostgreSQL drafts, checklist responses and validation, and inspection photos are now implemented. The inspector is verified through ArcGIS. See [inspection start](inspection-start.md) for what works today. Final submission remains planned.
 
 ## First step
 
@@ -116,4 +116,4 @@ Checklist source: `agents/CBLP BMP Checklists_v7_Verification_022023.pdf`, all n
 
 ## Confirmed storage decisions
 
-PostgreSQL and Express now run in Docker. The ArcGIS account is the verified inspector. Starting resumes an existing draft for the same facility and inspector; Save draft stores date and notes. The original staged table above remains the broader roadmap, with the draft-storage portion of stage 3 now implemented. See [inspection drafts](inspection-start.md) for current behavior.
+PostgreSQL and Express now run in Docker. The ArcGIS account is the verified inspector. Starting resumes an existing draft for the same facility and inspector; Save draft stores date, notes, and checklist answers. Photos are stored privately with references linked to the inspection. The original staged table above remains the broader roadmap. See [inspection drafts](inspection-start.md) for current behavior.

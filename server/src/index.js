@@ -1,8 +1,8 @@
 // Start the API after PostgreSQL is ready and the initial schema is installed.
-import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { createApp } from './app.js';
 import { createArcgis } from './arcgis.js';
+import { installSchema } from './install-schema.js';
 
 const config = {
   orgId: process.env.ARCGIS_ORG_ID,
@@ -11,6 +11,7 @@ const config = {
   idField: process.env.ARCGIS_ID_FIELD, nameField: process.env.ARCGIS_NAME_FIELD,
   assetTagField: process.env.ARCGIS_ASSET_TAG_FIELD, typeField: process.env.ARCGIS_TYPE_FIELD,
   trackingField: process.env.ARCGIS_TRACKING_FIELD,
+  locationField: process.env.ARCGIS_LOCATION_FIELD,
 };
 if (!config.orgId || !config.layerUrl || !process.env.PGPASSWORD) {
   throw new Error('Set ARCGIS_ORG_ID, ARCGIS_LAYER_URL, and PGPASSWORD for the API.');
@@ -20,9 +21,9 @@ if (layerUrl.protocol !== 'https:' || !/\/FeatureServer(?:\/\d+)?\/?$/i.test(lay
   throw new Error('ARCGIS_LAYER_URL must be an HTTPS FeatureServer URL.');
 }
 const pool = new pg.Pool({ connectionTimeoutMillis: 5000, statement_timeout: 15000 });
-await pool.query(await readFile(new URL('./schema.sql', import.meta.url), 'utf8'));
+await installSchema(pool);
 const server = createApp(pool, createArcgis(config), {
-  allowWrites: process.env.INSPECTION_PREVIEW === 'false',
+  allowWrites: process.env.INSPECTION_PREVIEW !== 'true',
 }).listen(3001, '0.0.0.0', () => {
   console.log('Inspection API listening on port 3001');
 });

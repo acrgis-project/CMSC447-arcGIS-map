@@ -28,10 +28,13 @@ services:
       ARCGIS_ASSET_TAG_FIELD: ${VITE_ARCGIS_ASSET_TAG_FIELD:-}
       ARCGIS_TYPE_FIELD: ${VITE_ARCGIS_TYPE_FIELD:-Facility_T}
       ARCGIS_TRACKING_FIELD: ${VITE_ARCGIS_TRACKING_FIELD:-SWM_Tracki}
+      ARCGIS_LOCATION_FIELD: ${VITE_ARCGIS_LOCATION_FIELD:-}
       APP_ORIGIN: http://localhost:5173/
-      INSPECTION_PREVIEW: ${VITE_INSPECTION_PREVIEW:-true}
+      INSPECTION_PREVIEW: ${VITE_INSPECTION_PREVIEW:-false}
+      PHOTO_STORAGE_DIR: /server/photos
     volumes:
       - ./server/src:/server/src
+      - photo_data:/server/photos
     depends_on:
       db:
         condition: service_healthy
@@ -58,3 +61,4 @@ services:
 volumes:
   node_modules:
   postgres_data:
+  photo_data:

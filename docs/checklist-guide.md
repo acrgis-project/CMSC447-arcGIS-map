@@ -1,6 +1,6 @@
 # How we will use the CBLP checklists
 
-I reviewed all nine pages of `CBLP BMP Checklists_v7_Verification_022023.pdf`. It gives us four concrete forms to work from. We should preserve the questions and their meaning, then arrange them as readable sections on a tablet. This is a proposal; UMBC still needs to confirm where these verification forms apply to its monthly inspections.
+I reviewed all nine pages of `CBLP BMP Checklists_v7_Verification_022023.pdf`. The app now has four digital verification forms with the PDF's components, issue checks, observations, and shaded verification questions. UMBC still needs to confirm where these forms apply to its monthly inspections.
 
 ## The four forms
 
@@ -13,7 +13,7 @@ I reviewed all nine pages of `CBLP BMP Checklists_v7_Verification_022023.pdf`. I
 
 We can propose Bioretention/Micro-Bioretention/Rain Garden/Grass Swale for the vegetated form, Porous Pavement for the pavement form, Rainwater Harvesting Storage Tank for harvesting, and Green Roof for vegetated roofs. These are candidate GIS-to-form mappings, not approved rules.
 
-The PDF does not explicitly provide dedicated forms for our surface/underground sand filters, detention/retention/wet ponds, or sediment basins. Wet swales, submerged gravel wetlands, and nonrooftop disconnection also need an agreed mapping. If a facility has no approved checklist, show that clearly and prevent completing an inappropriate checklist. Do not silently use the vegetated form for everything. Our earlier example `UMBC98BMP0005` is a Surface Sand Filter, so it needs this decision too.
+The PDF does not explicitly provide dedicated forms for our surface/underground sand filters, detention/retention/wet ponds, or sediment basins. Wet swales, submerged gravel wetlands, and nonrooftop disconnection also need an agreed mapping. The form chooser does not auto-assign a family; leave it unselected if none fits and save the draft. Do not use the vegetated form for everything. Our earlier example `UMBC98BMP0005` is a Surface Sand Filter, so it needs this decision too.
 
 ## Shared information at the top
 
@@ -39,7 +39,7 @@ Each component combines what is present, issues to check for, observations, and 
 
 Use checkboxes for applicable components and observed issues, text fields for observations and “Other,” and numeric fields for vegetation coverage or the run-on ratio. “None” should exclude the other component choices. Percentages need a 0–100 range. Preserve verification-only shading with a text label, and include space to explain differences from the plan.
 
-Proposed improvement for digital entry: explicitly distinguish “reviewed with no issues” from “not assessed.” Leaving every issue unchecked should not automatically mean the component passed. Confirm permitted not-applicable/not-assessed answers and required fields with UMBC. The PDF itself provides no numeric score or formula for deciding failure.
+The digital form asks whether listed issues were observed: Yes, No, or Unable to verify. Yes requires at least one issue; Unable to verify requires an observation explaining why. Shaded verification questions use the same responses and require an explanation for No or Unable to verify. This prevents an unchecked box from silently meaning pass. UMBC should confirm these required-field rules before production use. The PDF itself provides no numeric score or formula for deciding failure.
 
 ## Outcomes and follow-up
 
@@ -57,9 +57,9 @@ Re-inspection means a new site inspection to check corrective work. A report rev
 
 ## Keep the implementation small
 
-Start with facility confirmation as already planned. Once UMBC approves the form mappings, add a shared header and section component, with one readable checklist definition per family. Store question IDs, answers, and the checklist version with each report so later wording changes do not rewrite old records. Build one approved family end to end before repeating it for the others.
+The UI now has a shared header and section component for all four PDF families. Drafts store question IDs, answers, and the checklist version in PostgreSQL. Partial answers can be saved; the separate validation action checks all required answers without submitting a report. Facility-to-form mappings still need UMBC approval.
 
-The proposed user flow is **Confirm facility → Inspection information → Checklist sections → Outcome and actions → Review**. Real submission follows when the backend is ready. A progress indicator, section-linked photos, and linked re-inspections would be useful additions. Automatic scoring, reminders, and a visual form builder can wait for an actual requirement.
+The current user flow is **Confirm facility → Inspection information → Choose checklist → Checklist sections → Outcome and actions → Check required answers and save**. Real submission remains a later step. A progress indicator, section-linked photos, and linked re-inspections would be useful additions. Automatic scoring, reminders, and a visual form builder can wait for an actual requirement.
 
 The PDF contains no detected interactive form fields. We will build React inputs from the paper layout, rather than relying on existing PDF fields. The original stays unchanged in `agents/`; it is currently outside the app repository.
 
@@ -71,4 +71,4 @@ The PDF contains no detected interactive form fields. We will build React inputs
 - What are the plan-number mapping, missing-asset-tag rule, and process when a BMP is absent?
 - Who can revise reports, and how should re-inspections link to corrective actions?
 
-See [the implementation plan](inspection-plan.md) for SRS coverage and the staged rollout. The [initial inspection flow](inspection-start.md) is now implemented; draft storage now works; CBLP checklist questions and final report submission are still pending.
+See [the implementation plan](inspection-plan.md) for SRS coverage and the staged rollout. The [initial inspection flow](inspection-start.md) and checklist draft storage are implemented; final report submission remains pending.
