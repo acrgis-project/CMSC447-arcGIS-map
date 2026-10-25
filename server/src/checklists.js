@@ -129,6 +129,12 @@ export function validateChecklist(value, requireComplete = false) {
       }
     }
   }
+  
+  // Allow an optional note for each supported checklist answer.
+  for (const key of [...allowed]) {
+    text(`${key}.note`, 2000);
+  }
+
   for (const key of Object.keys(answers)) {
     if (!allowed.has(key)) errors[key] = 'This question is not in the selected checklist.';
   }

@@ -79,7 +79,40 @@ function HistoryEntry({ record, editing, onBack }: { record: PreviewRecord; edit
           <button type="button" disabled={!!record.revisionDraft && !reason.trim()} onClick={() => save(true)}>Complete demo {record.revisionDraft ? 'revision' : 'inspection'}</button>
         </div>
       </form> : <>
-        <p>{record.notes}</p>
+
+        {/**  displays notes from any history record that has a checklist attached*/}
+        <section className="inspection-saved-notes">
+          <h4>General Inspection Comments</h4>
+
+          <p className="inspection-submitted-notes">
+            {record.notes || 'No general comments recorded.'}
+          </p>
+
+          <h4>Individual Question Notes</h4>
+
+          {Object.entries(record.checklist?.answers ?? {})
+            .filter(([key, value]) =>
+              key.endsWith('.note') &&
+              typeof value === 'string' &&
+              value.trim() !== ''
+            ).length === 0 ? (
+              <p>No question-specific notes recorded.</p>
+            ) : (
+              Object.entries(record.checklist?.answers ?? {})
+                .filter(([key, value]) =>
+                  key.endsWith('.note') &&
+                  typeof value === 'string' &&
+                  value.trim() !== ''
+                )
+                .map(([key, value]) => (
+                  <div key={key} className="inspection-question-note">
+                    <strong>{key.slice(0, -5)}</strong>
+                    <p>{value}</p>
+                  </div>
+                ))
+            )}
+        </section>
+
         <button type="button" disabled={!!record.revisionDraft} onClick={() => { startPreviewRevision(record.id); setMessage('Revision started. Find it under In progress.'); }}>Start demo revision</button>
         <p role="status">{record.revisionDraft ? 'A revision is in progress. The completed versions below remain unchanged.' : message}</p>
         <h3>Version history</h3>
