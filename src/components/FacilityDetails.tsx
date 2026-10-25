@@ -20,8 +20,9 @@ export default function FacilityDetails({ facility, canStartInspection, onStartI
   const [latestError, setLatestError] = useState('');
   const bmpId = facility?.bmpId;
 
+  //WARNING Why was inspectionPreviewEnabled checked if it was true not false? Is there a reason for this? Same in the check below
   useEffect(() => {
-    if (!bmpId || !canStartInspection || inspectionPreviewEnabled || bmpId === 'Not available') {
+    if (!bmpId || !canStartInspection || !inspectionPreviewEnabled || bmpId === 'Not available') {
       setLatest(null);
       setLatestLoading(false);
       setLatestError('');
@@ -34,7 +35,11 @@ export default function FacilityDetails({ facility, canStartInspection, onStartI
       if (active) setLatest(record);
     }).catch((cause) => {
       if (active) setLatestError(cause instanceof Error ? cause.message : 'Could not load inspection status.');
-    }).finally(() => { if (active) setLatestLoading(false); });
+    }).finally(() => {
+      if (active) {
+        setLatestLoading(false);
+      }
+    });
     return () => { active = false; };
   }, [bmpId, canStartInspection, inspectionStatusRefresh]);
   // Use the BMP ID as the heading when the name is missing.
@@ -48,20 +53,33 @@ export default function FacilityDetails({ facility, canStartInspection, onStartI
       <div className="facility-status">
         <p className="eyebrow">Selected facility</p>
 
-        { (facility && facility.status==="Passed") ? (
+        { (facility & latest && latest.result.status==="Pass") ? (
           <svg width="800px" height="800px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M17.8086 9.70558C18.1983 9.31421 18.1969 8.68105 17.8056 8.29137C17.4142 7.90169 16.781 7.90305 16.3913 8.29442L10.6215 14.0892L7.30211 10.816C6.90886 10.4283 6.27571 10.4327 5.88793 10.8259C5.50015 11.2192 5.50459 11.8524 5.89784 12.2401L9.92581 16.212C10.3177 16.5985 10.9482 16.5956 11.3366 16.2056L17.8086 9.70558Z" fill="green"/>
           <path fill-rule="evenodd" clip-rule="evenodd" d="M12 1C5.92487 1 1 5.92487 1 12C1 18.0751 5.92487 23 12 23C18.0751 23 23 18.0751 23 12C23 5.92487 18.0751 1 12 1ZM3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12Z" fill="green"/>
           </svg>
         )
-          : (facility && facility.status==="Waiting") ? (
+          : (facility & latest && latest.result.status==="Review Required") ? (
             <svg width="800px" height="800px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M12 5.5C12.5523 5.5 13 5.94772 13 6.5L13 13.5C13 14.0523 12.5523 14.5 12 14.5C11.4477 14.5 11 14.0523 11 13.5L11 6.5C11 5.94772 11.4477 5.5 12 5.5Z" fill="blue"/>
             <path d="M12 18.5C12.8284 18.5 13.5 17.8284 13.5 17C13.5 16.1716 12.8284 15.5 12 15.5C11.1716 15.5 10.5 16.1716 10.5 17C10.5 17.8284 11.1716 18.5 12 18.5Z" fill="blue"/>
             <path fill-rule="evenodd" clip-rule="evenodd" d="M1 12C1 5.92487 5.92487 1 12 1C18.0751 1 23 5.92487 23 12C23 18.0751 18.0751 23 12 23C5.92487 23 1 18.0751 1 12ZM12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3Z" fill="blue"/>
             </svg>
           )
-          : (facility && facility.status==="Failed") ? (
+          : (facility && !latest) ? (
+            <svg width="800px" height="800px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 5.5C12.5523 5.5 13 5.94772 13 6.5L13 13.5C13 14.0523 12.5523 14.5 12 14.5C11.4477 14.5 11 14.0523 11 13.5L11 6.5C11 5.94772 11.4477 5.5 12 5.5Z" fill="blue"/>
+            <path d="M12 18.5C12.8284 18.5 13.5 17.8284 13.5 17C13.5 16.1716 12.8284 15.5 12 15.5C11.1716 15.5 10.5 16.1716 10.5 17C10.5 17.8284 11.1716 18.5 12 18.5Z" fill="blue"/>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M1 12C1 5.92487 5.92487 1 12 1C18.0751 1 23 5.92487 23 12C23 18.0751 18.0751 23 12 23C5.92487 23 1 18.0751 1 12ZM12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3Z" fill="blue"/>
+            </svg>
+          )
+          : (facility & latest && latest.result.status==="Pending") ? (
+            <svg width="800px" height="800px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M8.5 7.5C7.94772 7.5 7.5 7.94772 7.5 8.5V15.5C7.5 16.0523 7.94772 16.5 8.5 16.5H15.5C16.0523 16.5 16.5 16.0523 16.5 15.5V8.5C16.5 7.94772 16.0523 7.5 15.5 7.5H8.5ZM9.5 14.5V9.5H14.5V14.5H9.5Z" fill="#000000"/>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 1C5.92487 1 1 5.92487 1 12C1 18.0751 5.92487 23 12 23C18.0751 23 23 18.0751 23 12C23 5.92487 18.0751 1 12 1ZM3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12Z" fill="#000000"/>
+            </svg>
+          )
+          : (facility & latest && latest.result.status==="Fail") ? (
             <svg width="800px" height="800px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M7.75716 7.75736C8.14768 7.36683 8.78084 7.36683 9.17137 7.75736L11.9998 10.5858L14.8283 7.75736C15.2188 7.36684 15.852 7.36684 16.2425 7.75736C16.6331 8.14789 16.6331 8.78105 16.2425 9.17158L13.4141 12L16.2424 14.8284C16.633 15.2189 16.633 15.8521 16.2424 16.2426C15.8519 16.6332 15.2187 16.6332 14.8282 16.2426L11.9998 13.4143L9.17146 16.2426C8.78094 16.6332 8.14777 16.6332 7.75725 16.2426C7.36672 15.8521 7.36672 15.219 7.75725 14.8284L10.5856 12L7.75716 9.17157C7.36663 8.78104 7.36663 8.14788 7.75716 7.75736Z" fill="red"/>
             <path fill-rule="evenodd" clip-rule="evenodd" d="M1 12C1 5.92487 5.92487 1 12 1C18.0751 1 23 5.92487 23 12C23 18.0751 18.0751 23 12 23C5.92487 23 1 18.0751 1 12ZM12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3Z" fill="red"/>
@@ -90,7 +108,7 @@ export default function FacilityDetails({ facility, canStartInspection, onStartI
             <dt>Type</dt><dd>{facility.type}</dd>
             <dt>SWM number</dt><dd>{facility.trackingNumber}</dd>
           </dl>
-          {!inspectionPreviewEnabled && canStartInspection && <div className="facility-latest-inspection" aria-live="polite">
+          {inspectionPreviewEnabled && canStartInspection && <div className="facility-latest-inspection" aria-live="polite">
             <h3>Latest submitted inspection</h3>
             {latestLoading ? <p>Loading status...</p>
               : latestError ? <p role="alert">{latestError}</p>
