@@ -191,7 +191,32 @@ export default function InspectionForm({ facility, onClose, onSubmitted }: Props
             Submitted: {inspection.submittedAt ? new Date(inspection.submittedAt).toLocaleString() : 'Just now'}<br />
             Record ID: {inspection.id}<br />
             Photos saved: {submittedPhotoCount ?? 0}</p>
-          <p className="inspection-submitted-notes"><strong>Notes:</strong> {inspection.notes || 'None entered.'}</p>
+          
+          <section className="inspection-saved-notes">
+            <h4>Inspection Notes</h4>
+
+            <p className="inspection-submitted-notes">
+              <strong>General comments:</strong>
+              {' '}
+              {inspection.notes || 'None entered.'}
+            </p>
+
+            <h4>Individual Question Notes</h4>
+
+            {Object.entries(inspection.checklist?.answers ?? {})
+              .filter(([key, value]) =>
+                key.endsWith('.note') &&
+                typeof value === 'string' &&
+                value.trim() !== ''
+              )
+              .map(([key, value]) => (
+                <div key={key} className="inspection-question-note">
+                  <strong>{key.slice(0, -5)}</strong>
+                  <p>{value}</p>
+                </div>
+              ))}
+          </section>
+
           {inspection.result.flagged && <p className="inspection-result-flag">Failed inspection flagged for follow-up.</p>}
           <p>The facility panel shows the newest submitted inspection by inspection date. No email alert is sent by this step.</p>
           <PhotoUploader inspectionId={inspection.id} onUploadBusyChange={setPhotoBusy}
@@ -232,8 +257,20 @@ export default function InspectionForm({ facility, onClose, onSubmitted }: Props
                 <input id="inspection-inspector" type="text" value={`${inspection.inspector.name} (${inspection.inspector.username})`} readOnly />
               </label>
             </div>
-            <label htmlFor="inspection-notes">Notes
+            {/* <label htmlFor="inspection-notes">Notes
               <textarea id="inspection-notes" rows={4} maxLength={10000} disabled={busy} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Add initial observations about this facility" />
+            </label> */}
+            <label htmlFor="inspection-notes">
+              General Inspection Comments
+              <textarea
+                id="inspection-notes"
+                rows={4}
+                maxLength={10000}
+                disabled={busy}
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="Enter general observations, maintenance concerns, or additional comments about this BMP..."
+              />
             </label>
             {!inspectionPreviewEnabled && <ChecklistEditor checklist={checklist}
               onChange={(next) => { setChecklist(next); setChecklistErrors({}); setError(null); setMessage(''); }}

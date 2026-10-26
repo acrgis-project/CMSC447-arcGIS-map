@@ -26,6 +26,7 @@ export default function ChecklistEditor({ checklist, onChange, errors, disabled 
   const string = (key: string) => typeof answer(key) === 'string' ? answer(key) as string : '';
   const selected = (key: string) => Array.isArray(answer(key)) ? answer(key) as string[] : [];
 
+  //adds the checklist and notifies the parent inspection form whenever an answer changes
   function set(key: string, value: ChecklistAnswer, clear: string[] = []) {
     if (!checklist) return;
     const next = { ...answers, [key]: value };
@@ -33,6 +34,33 @@ export default function ChecklistEditor({ checklist, onChange, errors, disabled 
     onChange({ ...checklist, answers: next });
   }
 
+  function questionNote(key: string) {
+  return (
+    <label
+      className="checklist-text"
+      htmlFor={`checklist-${key}-note`}
+    >
+      Additional notes (optional)
+      <textarea
+        id={`checklist-${key}-note`}
+        rows={2}
+        maxLength={2000}
+        value={string(`${key}.note`)}
+        disabled={disabled}
+        placeholder="Add comments about this question..."
+        onChange={(event) =>
+          set(`${key}.note`, event.target.value)
+        }
+      />
+      {errors[`${key}.note`] && (
+        <span className="checklist-error">
+          {errors[`${key}.note`]}
+        </span>
+      )}
+    </label>
+  );
+}
+  //generates checklists yes/no questions
   function choice(key: string, label: string, options: { value: string; label: string }[], required = false,
     clear: string[] = []) {
     return <fieldset className="checklist-question" aria-invalid={Boolean(errors[key])}>
@@ -43,7 +71,13 @@ export default function ChecklistEditor({ checklist, onChange, errors, disabled 
             disabled={disabled} onChange={() => set(key, option.value, clear)} />{option.label}
         </label>)}
       </div>
-      {errors[key] && <p className="checklist-error">{errors[key]}</p>}
+      {errors[key] && (
+        <p className="checklist-error">
+          {errors[key]}
+        </p>
+      )}
+
+      {questionNote(key)}
     </fieldset>;
   }
 
@@ -63,6 +97,7 @@ export default function ChecklistEditor({ checklist, onChange, errors, disabled 
         </label>)}
       </div>
       {errors[key] && <p className="checklist-error">{errors[key]}</p>}
+      {questionNote(key)}
     </fieldset>;
   }
 

@@ -187,3 +187,32 @@
     width: 100%;
   }
 }
+
+/*this seperates individual notes visually and preserves line breaks */
+.inspection-saved-notes {
+  margin-top: 1.5rem;
+}
+
+.inspection-saved-notes h4 {
+  margin-bottom: 0.75rem;
+}
+
+.inspection-question-note {
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  background: #f8f9fa;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.inspection-question-note p {
+  margin-top: 0.4rem;
+  margin-bottom: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.inspection-submitted-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
