@@ -50,6 +50,15 @@
   overflow-wrap: anywhere;
   line-height: 1.5;
 }
+.facility-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.facility-status svg {
+  width: 32px;
+  height: 32px;
+}
 .facility-panel dd:last-child {
   border-bottom: 0;
   padding-bottom: 0;
