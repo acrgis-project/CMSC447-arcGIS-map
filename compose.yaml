@@ -4,11 +4,61 @@ services:
     build: .
     environment:
       CHOKIDAR_USEPOLLING: "true"
+      API_PROXY_TARGET: http://api:3001
+    depends_on:
+      api:
+        condition: service_healthy
     ports:
       - "127.0.0.1:5173:5173"
     volumes:
       - .:/app
       - node_modules:/app/node_modules
 
+  api:
+    build: ./server
+    environment:
+      PGHOST: db
+      PGDATABASE: stormwater
+      PGUSER: stormwater
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      ARCGIS_ORG_ID: ${ARCGIS_ORG_ID:-diQbEFavWah0WAHd}
+      ARCGIS_LAYER_URL: ${VITE_ARCGIS_LAYER_URL}
+      ARCGIS_ID_FIELD: ${VITE_ARCGIS_ID_FIELD:-MS4__BMP_ID}
+      ARCGIS_NAME_FIELD: ${VITE_ARCGIS_NAME_FIELD:-BMP_Name}
+      ARCGIS_ASSET_TAG_FIELD: ${VITE_ARCGIS_ASSET_TAG_FIELD:-}
+      ARCGIS_TYPE_FIELD: ${VITE_ARCGIS_TYPE_FIELD:-Facility_T}
+      ARCGIS_TRACKING_FIELD: ${VITE_ARCGIS_TRACKING_FIELD:-SWM_Tracki}
+      ARCGIS_LOCATION_FIELD: ${VITE_ARCGIS_LOCATION_FIELD:-}
+      APP_ORIGIN: http://localhost:5173/
+      INSPECTION_PREVIEW: ${VITE_INSPECTION_PREVIEW:-false}
+      PHOTO_STORAGE_DIR: /server/photos
+    volumes:
+      - ./server/src:/server/src
+      - photo_data:/server/photos
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: stormwater
+      POSTGRES_USER: stormwater
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stormwater -d stormwater"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   node_modules:
+  postgres_data:
+  photo_data:

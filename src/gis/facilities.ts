@@ -7,6 +7,7 @@ import type Point from "@arcgis/core/geometry/Point.js";
 export type Facility = {
   bmpId: string;
   bmpName: string;
+  assetTag: string | null;
   type: string;
   trackingNumber: string;
   location: string;
@@ -151,13 +152,12 @@ export function facilityFromGraphic(
   fields: FacilityFields,
 ): Facility {
   const attributes = graphic.attributes;
-
+  const assetTag = fields.assetTag ? attributes[fields.assetTag] : null;
   return {
     bmpId: displayValue(attributes[fields.bmpId]),
     bmpName: displayValue(attributes[fields.bmpName]),
-    type: fields.type
-      ? displayValue(attributes[fields.type])
-      : "Not available",
+    assetTag: assetTag == null ? null : String(assetTag).trim() || null,
+    type: fields.type ? displayValue(attributes[fields.type]) : "Not available",
     trackingNumber: fields.trackingNumber
       ? displayValue(attributes[fields.trackingNumber])
       : "Not available",
@@ -165,11 +165,13 @@ export function facilityFromGraphic(
   };
 }
 
-// Read the facility types from ArcGIS for the filter.
-export async function getFacilityTypes(
-  layer: FeatureLayer,
-  typeField: string,
-): Promise<string[]> {
+// A missing-value label is fine for display, but cannot identify an inspection.
+export function hasFacilityId(facility: Facility): boolean {
+  return Boolean(facility.bmpId.trim()) && facility.bmpId !== "Not available";
+}
+
+// Read the type choices from the published layer so the filter stays current.
+export async function getFacilityTypes(layer: FeatureLayer, typeField: string): Promise<string[]> {
   const ids = await layer.queryObjectIds();
   const types = new Set<string>();
 

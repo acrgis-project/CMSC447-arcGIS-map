@@ -1,10 +1,14 @@
 // This file lays out the map and passes GIS values to the panels.
+import { useState } from "react";
 import AppHeader from "./components/AppHeader";
 import MapPanel from "./components/MapPanel";
 import FacilitySearch from "./components/FacilitySearch";
 import FacilityTypeFilter from "./components/FacilityTypeFilter";
 import MapCanvas from "./components/MapCanvas";
 import { useStormwaterMap } from "./hooks/useStormwaterMap";
+import { hasFacilityId, type Facility } from "./gis/facilities";
+import InspectionForm from "./features/inspections/InspectionForm";
+import { inspectionPreviewEnabled } from './features/inspections/inspectionPreview';
 
 export default function App() {
   const {
@@ -30,9 +34,19 @@ export default function App() {
     showCampus,
   } = useStormwaterMap();
 
+  const [inspectionFacility, setInspectionFacility] = useState<Facility | null>(null);
+  const [inspectionStatusRefresh, setInspectionStatusRefresh] = useState(0);
+
+  function startInspection(selectedFacility: Facility) {
+    if (connection.state !== "connected" || !hasFacilityId(selectedFacility)) return;
+    // Keep the inspection tied to this BMP, even if the map selection changes.
+    setInspectionFacility({ ...selectedFacility });
+  }
+
   return (
     <div className="app-shell">
       <AppHeader />
+      {inspectionPreviewEnabled && <p className="inspection-preview-banner">Inspection preview · Changes stay in this tab only · Database writes are disabled</p>}
 
       <main className="workspace">
         <div className="workspace-heading">
@@ -78,8 +92,14 @@ export default function App() {
           connection={connection}
           onSignIn={() => void signIn()}
           onSignOut={signOut}
+          onStartInspection={startInspection}
+          inspectionStatusRefresh={inspectionStatusRefresh}
         />
       </main>
+      {inspectionFacility && (
+        <InspectionForm facility={inspectionFacility} onClose={() => setInspectionFacility(null)}
+          onSubmitted={() => setInspectionStatusRefresh((current) => current + 1)} />
+      )}
     </div>
   );
 }

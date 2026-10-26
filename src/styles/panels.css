@@ -54,6 +54,18 @@
   border-bottom: 0;
   padding-bottom: 0;
 }
+.facility-latest-inspection {
+  margin: 20px 0;
+  padding: 14px;
+  border-left: 3px solid var(--umbc-gold);
+  border-radius: 6px;
+  background: #fff7e3;
+}
+.facility-latest-inspection h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.facility-latest-inspection p { margin: 0; }
 .empty-details {
   padding-block: 24px 8px;
 }

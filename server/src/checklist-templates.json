@@ -1,0 +1,56 @@
+{
+  "version": "cblp-v7-verification-2023-02-digital-v1",
+  "source": "CBLP BMP Checklists_v7_Verification_022023.pdf",
+  "templates": [
+    {
+      "id": "vegetated",
+      "title": "Vegetated practices",
+      "pages": "1-3",
+      "sections": [
+        { "id": "drainage", "title": "Drainage area", "issues": ["Erosion", "Sediment/Grit/Dirt", "Stockpiles", "Bare soil", "Chemicals, oil, etc.", "Other"], "verifications": [{ "id": "conforms", "label": "Drainage area conforms to plan?", "detail": "If different from plan, note how it is different." }] },
+        { "id": "inlets", "title": "Inlets to practices", "components": ["Pipes", "Curb cuts", "Sheetflow", "Other"], "issues": ["Obstruction", "Erosion", "Structural/safety issues", "Other"] },
+        { "id": "pretreatment", "title": "Pre-treatment", "components": ["Forebay", "Grass filter strip", "Grass channel", "Stone pad", "Other", "None"], "issues": ["Full of sediment; needs clean-out", "Erosion", "Holding water", "Flow by-passes pre-treatment", "Other"] },
+        { "id": "surface", "title": "BMP surface area", "components": ["Vegetation", "Mulch", "Other"], "issues": ["Appears undersized", "Ponding depth too shallow", "Ponding depth too deep", "Not level; ponding not even across surface", "Sink holes", "Sediment caked on surface", "Standing water", "Trash", "Erosion"], "verifications": [{ "id": "area", "label": "Surface area conforms to plan?", "detail": "If different from plan, note how it is different." }, { "id": "depth", "label": "Ponding depth conforms to plan?", "detail": "If different from plan, note how it is different." }] },
+        { "id": "soil", "title": "Soil media", "components": ["Bioretention or Rain Garden mix", "Sand", "Other"], "issues": ["Too much clay or wrong soil type; not permeable enough", "Too shallow", "Other"], "verifications": [{ "id": "conforms", "label": "Soil media appears to conform to plan?", "detail": "If different from plan, note how it is different." }] },
+        { "id": "slopes", "title": "Side slopes", "issues": ["Erosion", "Unstable", "Other"] },
+        { "id": "vegetation", "title": "Vegetation", "components": ["Trees", "Shrubs", "Herbaceous", "Other"], "issues": ["Many bare spots", "Dead/diseased/unhealthy plants", "Overgrown", "Invasives", "Too much mulch", "Other"], "coveragePercent": true, "verifications": [{ "id": "adequate", "label": "Vegetation generally conforms to plan OR vegetative cover is adequate?", "detail": "If different from plan, note how it is different." }] },
+        { "id": "outlets", "title": "Outlets", "components": ["Underdrain(s)", "Overflow structure at ponding depth", "Other"], "issues": ["Obstruction/clogging", "By-passing or short-circuiting treatment", "Erosion", "Structural problem", "Other"] }
+      ]
+    },
+    {
+      "id": "pavement",
+      "title": "Permeable pavement",
+      "pages": "4-5",
+      "sections": [
+        { "id": "drainage", "title": "Drainage area", "issues": ["Erosion", "Sediment/Grit/Dirt", "Stockpiles", "Bare soil", "Chemicals, oil, etc.", "Other"], "runOnSurfaces": ["Asphalt", "Turf/Landscaped areas"], "runOnRatio": true, "verifications": [{ "id": "conforms", "label": "Drainage area conforms to plan?", "detail": "If different from plan, note how it is different." }] },
+        { "id": "pretreatment", "title": "Pre-treatment for run-on areas", "components": ["Gravel/stone diaphragm", "Other", "None"], "issues": ["Full of sediment; needs clean-out", "Erosion", "Holding water", "Flow by-passes pre-treatment", "Other"] },
+        { "id": "surface", "title": "Permeable surface", "components": ["PICP", "Grid pavers", "Permeable asphalt", "Permeable concrete", "Other"], "issues": ["Sediment accumulation", "Grass/weeds growing", "Standing water", "Sink holes", "Staining (oil, etc.)", "Deterioration of surface material", "Structural problem", "Other"], "verifications": [{ "id": "functioning", "label": "Permeable surface functioning as designed?", "detail": "If different from plan, note how it is different." }] },
+        { "id": "outlet", "title": "Overflow/outlet", "components": ["Underdrain(s)", "Overflow inlet at curb", "Other"], "issues": ["Obstruction/clogging", "Flow by-passing pavement surface", "Not high enough to create storage on pavement surface", "Erosion", "Structural problem", "Other"] }
+      ]
+    },
+    {
+      "id": "harvesting",
+      "title": "Rainwater harvesting",
+      "pages": "6-7",
+      "sections": [
+        { "id": "roof", "title": "Roof area/gutters", "issues": ["Overhanging branches", "Excessive debris", "Other"], "verifications": [{ "id": "conforms", "label": "Contributing roof area conforms to plan?", "detail": "If different from plan, note how it is different." }] },
+        { "id": "filter", "title": "Pre-treatment filter", "components": ["Vortex", "Roof washer", "Other", "None"], "issues": ["Flow by-passes pre-treatment", "Needs maintenance", "Structural problem", "Other"], "verifications": [{ "id": "functioning", "label": "Pre-treatment present and functioning?", "detail": "If different from plan, note how it is different." }] },
+        { "id": "tank", "title": "Tank/cistern", "components": ["Above ground", "Underground", "Other"], "issues": ["Sediment accumulation (if possible to view)", "Structural problem/leaning", "Inadequate foundation", "Excessive algae growth", "Missing lids, screens", "Broken components", "Mosquito breeding", "Other"], "verifications": [{ "id": "functioning", "label": "Tank/Cistern present, collecting water, and functioning properly?", "detail": "If different from plan, note how it is different." }] },
+        { "id": "plumbing", "title": "Plumbing components", "components": ["Pumps", "Backflow preventer", "Covers", "Outlets/spigots", "None", "Other"], "issues": ["Missing pieces", "Damaged or non-functional components", "Other"] },
+        { "id": "overflow", "title": "Overflow", "components": ["Downstream practice", "Vegetated area", "None", "Other"], "issues": ["Erosion", "Obstructed or clogged", "Other"], "verifications": [{ "id": "stable", "label": "Overflow stable?", "detail": "If different from plan or unstable, note the conditions." }] },
+        { "id": "structural", "title": "Structural", "components": ["Roof drains/scuppers", "Other"], "issues": ["Obstructed, clogged", "Suspect leaks", "Broken components", "Other"] }
+      ]
+    },
+    {
+      "id": "roof",
+      "title": "Vegetated roofs",
+      "pages": "8-9",
+      "sections": [
+        { "id": "type", "title": "Roof type", "components": ["Intensive", "Extensive", "Not sure"], "verifications": [{ "id": "functioning", "label": "Vegetated roof present and functioning?", "detail": "If different from plan, note how it is different." }] },
+        { "id": "vegetation", "title": "Vegetation", "issues": ["Bare areas", "Dead/diseased/poor health", "Weeds/invasives", "Moss", "Other"], "coveragePercent": true, "verifications": [{ "id": "adequate", "label": "Vegetation generally conforms to plan OR vegetative cover is adequate?", "detail": "If different from plan, note how it is different." }] },
+        { "id": "structural", "title": "Structural components", "components": ["Roof drains/scuppers", "Rock drainage area", "Pavement", "Other"], "issues": ["Obstructed, clogged drains", "Erosion or loss of soil media", "Suspected leaks", "Standing water", "Damage to flashing", "Broken components", "Other"], "verifications": [{ "id": "functioning", "label": "Structural components are intact and functioning properly?", "detail": "Note deficiencies." }] },
+        { "id": "irrigation", "title": "Irrigation system", "components": ["Sprinkler", "Hose", "Temporary", "Permanent", "Timers", "Sensors"], "issues": ["Not functioning properly"], "verifications": [{ "id": "functioning", "label": "Irrigation system intact and functioning properly?", "detail": "Note deficiencies." }] }
+      ]
+    }
+  ]
+}
