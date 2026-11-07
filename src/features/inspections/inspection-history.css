@@ -20,3 +20,42 @@
 .revision-timeline summary { cursor: pointer; min-height: 44px; padding-block: 12px; }
 .inspection-preview-banner { margin: 0; padding: 8px 16px; background: #fff6dd; color: #49390e; font-size: 13px; text-align: center; flex-shrink: 0; }
 .dock-tabs button { padding-inline: 10px; }
+
+/* Date controls and report details use the same readable spacing on tablets and desktop. */
+.history-control { display: grid; gap: 8px; margin-block: 14px; font-size: 14px; }
+.history-control select { min-width: 0; width: 100%; min-height: 44px; padding: 10px; border: 1px solid #a8a8a0; border-radius: 6px; background: white; font: inherit; }
+/* Filters collapse to keep the map drawer useful on smaller screens. */
+.history-filters { margin-block: 14px; border-block: 1px solid var(--border); }
+.history-filters summary { min-height: 44px; padding-block: 14px; cursor: pointer; font-weight: 700; }
+.history-filters input { min-width: 0; width: 100%; min-height: 44px; padding: 8px; border: 1px solid #a8a8a0; border-radius: 6px; background: white; font: inherit; }
+.history-date-range { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.history-filters summary:focus-visible { outline: 3px solid #956100; outline-offset: 2px; }
+.history-list .history-revisions { margin-top: 4px; padding: 10px 12px; background: white; font-size: 12px; }
+.history-pagination { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.inspection-result-badge { display: inline-block; width: fit-content; padding: 6px 12px; border-radius: 20px; font-size: 14px; font-weight: 700; background: #efefea; color: #383832; }
+.history-list .inspection-result-badge { font-weight: 700; }
+.result-pass { color: #155239; background: #e0f0e5; }
+.result-fail { color: #8d2323; background: #fce3e0; }
+.result-review { color: #674900; background: #fff0c0; }
+.inspection-report { width: min(880px, calc(100% - 32px)); }
+.inspection-report .inspection-body > section { margin-bottom: 28px; }
+.inspection-report h3 { margin: 0 0 14px; }
+.inspection-report p, .inspection-report li { line-height: 1.6; }
+.inspection-report small { overflow-wrap: anywhere; }
+.report-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 18px; background: #f6f6f2; border-radius: 8px; }
+.report-facts dt, .report-checklist dt { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.report-facts dd, .report-checklist dd { margin: 0; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.report-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-checklist details { border: 1px solid var(--border); border-radius: 8px; margin-block: 12px; padding: 0 16px; }
+.report-checklist summary { cursor: pointer; padding-block: 16px; min-height: 44px; font-weight: 700; }
+.report-checklist summary:focus-visible { outline: 3px solid #956100; }
+.report-checklist dl { display: grid; gap: 16px; padding-bottom: 8px; }
+.report-question-comment { border-left: 3px solid var(--umbc-gold); padding-left: 12px; }
+.report-photo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.report-photo-grid figure { margin: 16px 0; }
+.report-photo-grid img { display: block; width: 100%; border-radius: 8px; }
+.report-photo-grid figcaption { margin-top: 8px; line-height: 1.5; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .inspection-report { width: 100%; }
+  .report-facts, .report-photo-grid { grid-template-columns: minmax(0, 1fr); }
+}

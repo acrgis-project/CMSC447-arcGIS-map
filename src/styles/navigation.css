@@ -1,0 +1,11 @@
+/* Main navigation stays outside the scrolling map and inspections workspaces. */
+.app-navigation { display: flex; gap: 8px; margin-left: auto; }
+.app-navigation button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; background: #232323; color: #ddd; border: 1px solid #444; }
+.app-navigation button:hover { background: #383838; }
+.app-navigation button[aria-current="page"] { background: var(--umbc-gold); border-color: var(--umbc-gold); color: #151515; }
+.app-navigation svg { width: 20px; height: 20px; flex-shrink: 0; }
+@media (max-width: 600px) {
+  .site-header { flex-wrap: wrap; gap: 10px 16px; padding-bottom: 10px; }
+  .app-navigation { width: 100%; margin: 0; gap: 8px; }
+  .app-navigation button { flex: 1; }
+}

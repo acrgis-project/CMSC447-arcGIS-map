@@ -5,6 +5,7 @@ import { HttpError } from './errors.js';
 import { validateChecklist } from './checklists.js';
 import { calculateInspectionResult } from './inspection-results.js';
 import { photoRoutes } from './photos.js';
+import { inspectionHistory } from './inspection-history.js';
 
 function validDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
@@ -81,6 +82,8 @@ export function inspectionRoutes(pool, arcgis, photoStorageDir) {
       result: row.submitted_result ?? calculateInspectionResult(row.checklist),
     } : null });
   });
+
+  router.get('/', inspectionHistory(pool, arcgis));
 
   router.param('id', (req, res, next, id) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {

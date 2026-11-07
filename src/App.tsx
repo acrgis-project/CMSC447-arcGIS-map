@@ -8,6 +8,8 @@ import MapCanvas from "./components/MapCanvas";
 import { useStormwaterMap } from "./hooks/useStormwaterMap";
 import { hasFacilityId, type Facility } from "./gis/facilities";
 import InspectionForm from "./features/inspections/InspectionForm";
+import InspectionsPage from './features/inspections/InspectionsPage';
+import type { AppView } from './components/AppNavigation';
 import { inspectionPreviewEnabled } from './features/inspections/inspectionPreview';
 
 export default function App() {
@@ -35,6 +37,7 @@ export default function App() {
   } = useStormwaterMap();
 
   const [inspectionFacility, setInspectionFacility] = useState<Facility | null>(null);
+  const [view, setView] = useState<AppView>('map');
   const [inspectionStatusRefresh, setInspectionStatusRefresh] = useState(0);
 
   function startInspection(selectedFacility: Facility) {
@@ -45,10 +48,11 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <AppHeader />
+      <AppHeader view={view} onChange={setView} />
       {inspectionPreviewEnabled && <p className="inspection-preview-banner">Inspection preview · Changes stay in this tab only · Database writes are disabled</p>}
 
-      <main className="workspace">
+      {/* Keep ArcGIS mounted so switching tabs preserves the map position and selection. */}
+      <main id="map-workspace" className="workspace" hidden={view !== 'map'} aria-label="Facility map">
         <div className="workspace-heading">
           <div>
             <p className="eyebrow">Facility explorer</p>
@@ -96,6 +100,9 @@ export default function App() {
           inspectionStatusRefresh={inspectionStatusRefresh}
         />
       </main>
+      <InspectionsPage facility={facility} active={view === 'inspections'}
+        canStart={connection.state === 'connected'} refresh={inspectionStatusRefresh}
+        onMap={() => setView('map')} onStart={startInspection} />
       {inspectionFacility && (
         <InspectionForm facility={inspectionFacility} onClose={() => setInspectionFacility(null)}
           onSubmitted={() => setInspectionStatusRefresh((current) => current + 1)} />

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <rect width="800" height="500" fill="#edf0e7"/>
+  <path d="M0 330L800 290V500H0Z" fill="#adb7a2"/>
+  <rect x="215" y="130" width="370" height="230" rx="15" fill="#798087"/>
+  <rect x="245" y="160" width="310" height="170" rx="8" fill="#323a40"/>
+  <path d="M285 160V330M335 160V330M385 160V330M435 160V330M485 160V330M535 160V330" stroke="#969da3" stroke-width="14"/>
+  <ellipse cx="290" cy="330" rx="55" ry="18" fill="#b78439" transform="rotate(-20 290 330)"/>
+  <ellipse cx="360" cy="342" rx="55" ry="18" fill="#9d7335" transform="rotate(15 360 342)"/>
+  <rect width="800" height="74" fill="#202020"/>
+  <text x="28" y="48" fill="#fdb515" font-family="Arial,sans-serif" font-size="28">DEMO ATTACHMENT — ILLUSTRATION ONLY</text>
+  <text x="35" y="440" fill="#202020" font-family="Arial,sans-serif" font-size="24">Sample inlet and leaves. Not an actual site photograph.</text>
+</svg>

@@ -12,8 +12,10 @@ The [beginner guide](docs/beginner-guide.md) explains how the files, variables, 
 
 The UI uses UMBC's official logo and black/gold colors. Phones and tablets use a map that fills the workspace, floating search and type controls, and a collapsible facility panel. Selecting a facility shows a compact summary first. The panel moves to the left in landscape. Campus view returns to the BMP facilities after zooming or panning.
 
+Map and Inspections are separate main tabs. Inspections has a full-page history with a desktop filter sidebar, stacked tablet/phone controls, and read-only reports. Switching tabs preserves the map and filter choices; choosing a different map facility opens that BMP's history.
+
 ## Current architecture
 
-React and ArcGIS display facilities. The [inspection flow](docs/inspection-start.md) confirms a BMP, creates or reopens a PostgreSQL draft, and opens the CBLP checklist editor. Express verifies the signed-in UMBC inspector, saves versioned answers and private photos, calculates a provisional result, and validates and stores submitted inspections. The facility panel shows its latest submitted result. Email alerts, revisions, and reports remain planned.
+React and ArcGIS display facilities. The [inspection flow](docs/inspection-start.md) confirms a BMP, creates or reopens a PostgreSQL draft, and opens the CBLP checklist editor. Express verifies the signed-in UMBC inspector, saves versioned answers and private photos, calculates a provisional result, and validates and stores submitted inspections. The facility panel shows its latest submitted result. [Inspection history](docs/inspection-history.md) lists completed reports by facility and date, with read-only checklists, comments, and photos. Full reports remain creator-only; roles, email alerts, persisted revisions, and report exports remain planned.
 
 Run `docker compose up --build -d` from this folder. Set `POSTGRES_PASSWORD` in your local `.env` first. The database is local to each teammate; records are not shared through Git.

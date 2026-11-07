@@ -2,7 +2,7 @@
 import identityManager from '@arcgis/core/identity/IdentityManager.js';
 import type { Facility } from '../../gis/facilities';
 import type { Checklist } from './checklist';
-import { inspectionPreviewEnabled, startPreview, savePreview } from './inspectionPreview';
+import { inspectionPreviewEnabled, startPreview, savePreview, getPreviewRecords } from './inspectionPreview';
 
 export type InspectionResult = {
   status: 'pending' | 'review' | 'pass' | 'fail';
@@ -91,6 +91,11 @@ export async function submitInspection(inspection: Inspection, inspectionDate: s
 }
 
 export async function latestInspection(bmpId: string): Promise<LatestInspection | null> {
+  if (inspectionPreviewEnabled) {
+    const latest = getPreviewRecords().filter((item) => item.facility.bmpId === bmpId && item.status === 'submitted')
+      .sort((a, b) => b.inspectionDate.localeCompare(a.inspectionDate) || (b.submittedAt ?? '').localeCompare(a.submittedAt ?? ''))[0];
+    return latest ? { id: latest.id, inspectionDate: latest.inspectionDate, submittedAt: latest.submittedAt ?? '', result: latest.result } : null;
+  }
   const token = await inspectionToken();
   let response: Response;
   try {
