@@ -4,8 +4,6 @@ import type { Facility } from "../gis/facilities";
 import type { MapConnection } from "../hooks/useStormwaterMap";
 import ConnectionPanel from "./ConnectionPanel";
 import FacilityDetails from "./FacilityDetails";
-import InspectionHistory from '../features/inspections/InspectionHistory';
-import { inspectionPreviewEnabled } from '../features/inspections/inspectionPreview';
 
 type Props = {
   panelRef: Ref<HTMLElement>;
@@ -20,7 +18,7 @@ type Props = {
 export default function MapPanel({ panelRef, facility, connection, onSignIn, onSignOut, onStartInspection,
   inspectionStatusRefresh }: Props) {
   const [expanded, setExpanded] = useState(false);
-  const [activePanel, setActivePanel] = useState<"facility" | "inspections" | "account">("facility");
+  const [activePanel, setActivePanel] = useState<"facility" | "account">("facility");
 
   // Show sign-in or errors immediately. Connected maps start with a compact summary.
   useEffect(() => {
@@ -65,10 +63,9 @@ export default function MapPanel({ panelRef, facility, connection, onSignIn, onS
       <div id="map-panel-content" className="dock-content">
         <nav className="dock-tabs" aria-label="Map panel views">
           <button type="button" aria-pressed={activePanel === "facility"} onClick={() => setActivePanel("facility")}>Facility</button>
-          {inspectionPreviewEnabled && <button type="button" aria-pressed={activePanel === 'inspections'} onClick={() => setActivePanel('inspections')}>Inspections</button>}
           <button type="button" aria-pressed={activePanel === "account"} onClick={() => setActivePanel("account")}>Account</button>
         </nav>
-        {activePanel === 'inspections' ? <InspectionHistory facility={facility} /> : activePanel === "facility"
+        {activePanel === "facility"
           ? <FacilityDetails
               facility={facility}
               canStartInspection={connection.state === "connected"}

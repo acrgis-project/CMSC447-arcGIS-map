@@ -7,6 +7,8 @@ export function observeMapLayout(view: MapView, controls: HTMLElement, panel: HT
 
   function updatePadding() {
     const bounds = container!.getBoundingClientRect();
+    // The other main tab hides the map. Wait for its real size before updating padding.
+    if (!bounds.width || !bounds.height) return;
     const padding = { top: 0, bottom: 0, left: 0, right: 0 };
 
     if (getComputedStyle(panel).position === "absolute") {

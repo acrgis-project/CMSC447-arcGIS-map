@@ -1,5 +1,7 @@
 /* Desktop header and map workspace. Touch layouts are in mobile-map.css. */
+.app-shell { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
 .site-header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 26px;
@@ -38,6 +40,9 @@
 }
 
 .workspace {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: 20px;

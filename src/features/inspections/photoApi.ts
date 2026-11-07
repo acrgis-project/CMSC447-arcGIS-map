@@ -1,4 +1,6 @@
 import { inspectionToken, InspectionApiError } from './inspectionApi';
+import { inspectionPreviewEnabled } from './inspectionPreview';
+import { examplePhotos } from './inspectionExamples';
 
 export type InspectionPhoto = {
   id: string;
@@ -29,6 +31,7 @@ async function photoRequest(inspectionId: string, path = '', options: RequestIni
 }
 
 export async function listPhotos(inspectionId: string): Promise<InspectionPhoto[]> {
+  if (inspectionPreviewEnabled) return examplePhotos(inspectionId);
   return (await (await photoRequest(inspectionId)).json()).photos;
 }
 
@@ -41,6 +44,12 @@ export async function uploadPhoto(inspectionId: string, file: File): Promise<Ins
 }
 
 export async function photoBlobUrl(inspectionId: string, photoId: string): Promise<string> {
+  if (inspectionPreviewEnabled) {
+    if (!examplePhotos(inspectionId).some((photo) => photo.id === photoId)) throw new Error('Demo photo not found.');
+    const response = await fetch('/demo/inspection-inlet.svg');
+    if (!response.ok) throw new Error('Demo illustration could not be loaded.');
+    return URL.createObjectURL(await response.blob());
+  }
   const response = await photoRequest(inspectionId, `/${photoId}`);
   return URL.createObjectURL(await response.blob());
 }
