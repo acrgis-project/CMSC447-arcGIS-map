@@ -1,0 +1,72 @@
+/* UMBC black + gold annual-report screen and print document. */
+.annual-page { flex: 1; min-height: 0; overflow-y: auto; background: #f3f3ef; }
+.annual-container { max-width: 1320px; margin: 0 auto; padding: 34px 28px 70px; }
+.annual-toolbar { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: end; gap: 24px; margin-bottom: 25px; }
+.annual-toolbar h2 { font-size: clamp(27px, 3vw, 38px); letter-spacing: -1px; margin: 7px 0; }
+.annual-toolbar p:not(.eyebrow) { color: #595959; margin: 0; line-height: 1.5; }
+.annual-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.annual-controls label { font-weight: 700; font-size: 13px; }
+.annual-controls select { height: 44px; padding: 0 12px; border: 1px solid #bbb; border-radius: 7px; background: #fff; min-width: 105px; }
+.annual-controls .annual-outline { background: #fff; border: 1px solid #c7c7c2; }
+.annual-feedback { background: #fff; border: 1px solid #ddd; padding: 24px; border-radius: 9px; }
+.annual-error { border-color: #da2128; color: #9c121a; }
+.annual-document { background: #fff; border: 1px solid #dedede; border-radius: 14px; box-shadow: 0 12px 35px #1111110d; overflow: hidden; }
+.annual-document-header { display: flex; gap: 30px; align-items: center; background: #080808; color: #fff; border-bottom: 7px solid #fdb515; padding: 35px 42px; }
+.annual-document-header img { width: 110px; max-height: 90px; object-fit: contain; }
+.annual-document-header h2 { font-size: clamp(28px, 3vw, 42px); line-height: 1.14; letter-spacing: -.8px; margin: 6px 0; }
+.annual-document-header p { margin: 0; color: #fdb515; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; font-weight: 700; }
+.annual-document-header .annual-report-year { color: #fff; font-size: 14px; letter-spacing: normal; text-transform: none; }
+.annual-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: #fff6d9; padding: 13px 42px; font-size: 12px; color: #343434; }
+.annual-section { padding: 30px 42px; border-bottom: 1px solid #e5e5e2; }
+.annual-section h3 { margin: 0 0 15px; border-left: 5px solid #fdb515; padding-left: 14px; font-size: 20px; }
+.annual-section > p { max-width: 920px; line-height: 1.6; color: #4a4a4a; }
+.annual-metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+.annual-metrics > div { border: 1px solid #e8e8e2; background: #f9f9f7; border-top: 4px solid #fdb515; border-radius: 6px; padding: 18px 12px; }
+.annual-metrics span { display: block; font-size: 12px; color: #565656; min-height: 30px; }
+.annual-metrics strong { display: block; font-size: 30px; margin-top: 9px; }
+.annual-metrics .annual-metric-fail { border-top-color: #da2128; }
+.annual-table-scroll { width: 100%; overflow-x: auto; }
+.annual-document table { border-collapse: collapse; width: 100%; min-width: 670px; text-align: left; font-size: 13px; }
+.annual-document thead { background: #111; color: #fff; }
+.annual-document th, .annual-document td { padding: 13px 12px; border-bottom: 1px solid #deded8; vertical-align: middle; }
+.annual-document tbody tr:nth-child(even) { background: #fafaf8; }
+.annual-subtext { display: block; margin-top: 5px; color: #666; }
+.annual-status { display: inline-flex; border-radius: 20px; padding: 5px 10px; font-weight: 700; font-size: 12px; background: #eee; white-space: nowrap; }
+.annual-pass { color: #126537; background: #e6f4e9; }
+.annual-fail { color: #9e1620; background: #fce8e9; }
+.annual-review { color: #76500b; background: #fff0c4; }
+.annual-pending { color: #555; background: #eee; }
+.annual-failure { background: #fffafa; border: 1px solid #efcccc; border-left: 4px solid #da2128; padding: 16px 20px; margin: 14px 0; border-radius: 6px; break-inside: avoid; }
+.annual-failure-top { display: flex; justify-content: space-between; gap: 14px; }
+.annual-failure-top > div { display: grid; gap: 5px; }
+.annual-failure-top span { font-size: 12px; color: #666; }
+.annual-failure p, .annual-inspection p { line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; margin: 10px 0 0; }
+.annual-empty { padding: 20px; background: #f8f8f6; border: 1px dashed #c5c5c1; border-radius: 6px; }
+.annual-facility-detail { padding: 12px 0 18px; border-bottom: 1px solid #deded8; break-inside: auto; }
+.annual-facility-detail h4 { font-size: 18px; margin: 7px 0; }
+.annual-facility-detail h4 span { font-size: 13px; font-weight: 400; color: #555; }
+.annual-location { font-size: 13px; color: #666; }
+.annual-inspection { border: 1px solid #e5e5e2; background: #fafaf8; margin: 9px 0; border-radius: 5px; padding: 12px 16px; break-inside: avoid; }
+.annual-inspection-heading { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+.annual-document-footer { padding: 22px 42px; background: #101010; color: #fff; font-size: 11px; text-align: center; }
+@media (max-width: 950px) { .annual-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); } .annual-container { padding: 22px 14px 50px; } .annual-document-header, .annual-section { padding: 25px 22px; } .annual-meta { padding: 12px 22px; } }
+@media (max-width: 600px) { .annual-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } .annual-controls { width: 100%; } .annual-controls button { flex: 1; } .annual-document-header { padding: 25px 18px; gap: 14px; } .annual-document-header img { width: 65px; } .annual-document-header h2 { font-size: 25px; } }
+@page { size: letter; margin: 0.55in; }
+@media print {
+  body { background: white !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .site-header, .inspection-preview-banner, .report-hide-print, .map-workspace, #map-workspace, #inspection-workspace { display: none !important; }
+  .app-shell, .annual-page, .annual-container { display: block !important; height: auto !important; min-height: unset !important; overflow: visible !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .annual-document { border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  .annual-document-header { padding: 22px 24px; }
+  .annual-document-header h2 { font-size: 26px; }
+  .annual-meta { padding: 12px 24px; }
+  .annual-section { padding: 20px 24px; }
+  .annual-section h3 { break-after: avoid; }
+  .annual-metrics { grid-template-columns: repeat(5, minmax(0,1fr)); }
+  .annual-metrics strong { font-size: 22px; }
+  .annual-document table { min-width: 0; font-size: 10px; }
+  .annual-document th, .annual-document td { padding: 8px 5px; }
+  .annual-table-scroll { overflow: visible; }
+  .annual-failure, .annual-inspection { break-inside: avoid; }
+  .annual-document-footer { padding: 14px 24px; }
+}

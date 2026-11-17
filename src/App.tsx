@@ -9,7 +9,8 @@ import { useStormwaterMap } from "./hooks/useStormwaterMap";
 import { hasFacilityId, type Facility } from "./gis/facilities";
 import InspectionForm from "./features/inspections/InspectionForm";
 import InspectionsPage from './features/inspections/InspectionsPage';
-import type { AppView } from './components/AppNavigation';
+import AnnualReportPage from './features/reports/AnnualReportPage'; //C:\Users\yazli\Downloads\arcGIS Map\CMSC447-arcGIS-map\src\features\inspections\reports
+import type { AppView } from './components/AppNavigation'; //C:\Users\yazli\Downloads\arcGIS Map\CMSC447-arcGIS-map\src\features\inspections\reports
 import { inspectionPreviewEnabled } from './features/inspections/inspectionPreview';
 
 export default function App() {
@@ -103,6 +104,7 @@ export default function App() {
       <InspectionsPage facility={facility} active={view === 'inspections'}
         canStart={connection.state === 'connected'} refresh={inspectionStatusRefresh}
         onMap={() => setView('map')} onStart={startInspection} />
+      {view === 'reports' && <AnnualReportPage />}
       {inspectionFacility && (
         <InspectionForm facility={inspectionFacility} onClose={() => setInspectionFacility(null)}
           onSubmitted={() => setInspectionStatusRefresh((current) => current + 1)} />
