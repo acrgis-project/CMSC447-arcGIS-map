@@ -1,17 +1,19 @@
 // A read-only report keeps saved facility values, checklist answers, and photos together.
 import { useEffect, useRef, useState } from 'react';
-import type { Inspection } from './inspectionApi';
-import { getInspectionReport } from './inspectionHistoryApi';
+import { defaultReportSettings, getInspectionReport, type CompletedReport } from './inspectionHistoryApi';
 import { inspectionPreviewEnabled } from './inspectionPreview';
 import ChecklistDetails from './ChecklistDetails';
 import InspectionPhotoGallery from './InspectionPhotoGallery';
 import InspectionResultBadge from './InspectionResultBadge';
+import InspectionEmailStatus from './InspectionEmailStatus';
 import './inspections.css';
 
 export default function InspectionReport({ id, onClose }: { id: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [record, setRecord] = useState<Inspection | null>(null);
+  const [report, setReport] = useState<CompletedReport | null>(null);
+  const record = report?.inspection;
+  const { title, footer } = report?.reportSettings ?? defaultReportSettings;
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -22,9 +24,9 @@ export default function InspectionReport({ id, onClose }: { id: string; onClose:
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    setRecord(null); setError('');
-    void getInspectionReport(id, controller.signal).then((inspection) => {
-      if (!controller.signal.aborted) setRecord(inspection);
+    setReport(null); setError('');
+    void getInspectionReport(id, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setReport(result);
     }).catch((cause) => {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Could not load this report.');
     });
@@ -34,7 +36,7 @@ export default function InspectionReport({ id, onClose }: { id: string; onClose:
     onCancel={(event) => { event.preventDefault(); onClose(); }}>
     <header className="inspection-header">
       <div><p className="eyebrow">{inspectionPreviewEnabled ? 'Demo report · Memory only' : 'Completed inspection'}</p>
-        <h2 id="report-title" ref={heading} tabIndex={-1}>Inspection report</h2></div>
+        <h2 id="report-title" ref={heading} tabIndex={-1}>{title}</h2></div>
       <button type="button" onClick={onClose}>Close report</button>
     </header>
     <div className="inspection-body">
@@ -62,7 +64,9 @@ export default function InspectionReport({ id, onClose }: { id: string; onClose:
         <section><h3>Notes and comments</h3><p className="report-text">{record.notes.trim() || 'No general comments recorded.'}</p>
           <p className="inspection-note">Question-specific comments appear with their checklist answers below.</p></section>
         <ChecklistDetails checklist={record.checklist} />
+        {record.status === 'submitted' && record.result.status === 'fail' && <InspectionEmailStatus key={record.id} inspectionId={record.id} />}
         <InspectionPhotoGallery key={record.id} inspectionId={record.id} />
+        {footer && <footer className="report-text">{footer}</footer>}
       </>}
     </div>
   </dialog>;

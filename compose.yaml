@@ -29,20 +29,38 @@ services:
       ARCGIS_TYPE_FIELD: ${VITE_ARCGIS_TYPE_FIELD:-Facility_T}
       ARCGIS_TRACKING_FIELD: ${VITE_ARCGIS_TRACKING_FIELD:-SWM_Tracki}
       ARCGIS_LOCATION_FIELD: ${VITE_ARCGIS_LOCATION_FIELD:-}
+      ARCGIS_STATUS_FIELD: ${ARCGIS_STATUS_FIELD:-}
+      ARCGIS_DOCUMENT_FIELDS: ${ARCGIS_DOCUMENT_FIELDS:-}
       APP_ORIGIN: http://localhost:5173/
       INSPECTION_PREVIEW: ${VITE_INSPECTION_PREVIEW:-false}
       PHOTO_STORAGE_DIR: /server/photos
+      SMTP_HOST: mailpit
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-mailpit}
+      GMAIL_USER: ${GMAIL_USER:-}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-stormwater@example.test}
+      EMAIL_TEST_TO: ${EMAIL_TEST_TO:-stormwater-test@example.test}
+      NOTIFICATION_ADMIN_USERNAMES: ${NOTIFICATION_ADMIN_USERNAMES:-}
+      APP_ADMIN_USERNAMES: ${APP_ADMIN_USERNAMES-${NOTIFICATION_ADMIN_USERNAMES:-}}
     volumes:
       - ./server/src:/server/src
       - photo_data:/server/photos
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # Local test inbox only. No relay and no persistent mail volume.
+  mailpit:
+    image: axllent/mailpit:v1.30.4
+    ports:
+      - "127.0.0.1:8025:8025"
 
   db:
     image: postgres:17-alpine

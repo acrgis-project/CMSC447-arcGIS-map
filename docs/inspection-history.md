@@ -57,7 +57,7 @@ Facility details come from the inspection's saved snapshot, so later GIS edits d
 
 Keep `VITE_INSPECTION_PREVIEW=true` in `.env`, then run `docker compose up --build -d` from `app/`. Preview uses fictional examples from `inspectionExamples.ts`; edits live in `inspectionPreview.ts` memory and reset on refresh. The API blocks writes. The sample attachment is clearly labeled as an illustration, not a field photo.
 
-Try `DEMO-BMP-001`: it has a failed report, a passing report, an older report without a checklist, and an unfinished example. `DEMO-BMP-002` checks facility filtering. **Demo note revisions** remains a separate prototype; persisted revisions and roles are still future work.
+Try `DEMO-BMP-001`: it has a failed report, a passing report, an older report without a checklist, and an unfinished example. `DEMO-BMP-002` checks facility filtering. **Demo note revisions** remains a separate prototype; persisted revisions remain future work. Inspector and administrator roles are defined in [role permissions](roles.md); full reports remain owner-only.
 
 ## Adding more code
 

@@ -1,0 +1,16 @@
+/* The same options fit in two desktop columns or one phone column. */
+.admin-workspace { flex: 1; min-height: 0; overflow-y: auto; }
+.admin-inner { max-width: 980px; margin: auto; padding: clamp(16px, 4vw, 40px); }
+.admin-inner h2 { margin: 0 0 20px; font-size: clamp(28px, 4vw, 38px); }
+.admin-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.admin-options button {
+  display: grid; align-content: start; gap: 8px; padding: 18px; text-align: left;
+  background: white; border: 1px solid var(--border); border-left: 4px solid var(--umbc-gold);
+}
+.admin-options button:hover, .admin-options button[aria-expanded="true"] { background: #fff6de; }
+.admin-options strong { font-size: 17px; }
+.admin-options span { font-weight: normal; line-height: 1.45; color: var(--muted); }
+.admin-detail { margin-top: 16px; overflow-wrap: anywhere; }
+.admin-detail h3 { margin-top: 0; }
+.admin-detail summary { padding-block: 12px; cursor: pointer; }
+@media (max-width: 600px) { .admin-options { grid-template-columns: minmax(0, 1fr); } }

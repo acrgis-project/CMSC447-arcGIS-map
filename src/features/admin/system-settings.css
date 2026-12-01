@@ -1,0 +1,12 @@
+/* Keep the shared settings form readable on smaller screens. */
+.email-settings { width: min(600px, calc(100% - 28px)); }
+.email-settings .inspection-note { line-height: 1.6; }
+.email-settings input, .email-settings textarea { font-size: 16px; }
+.email-settings textarea { resize: vertical; }
+.email-settings-test { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; overflow-wrap: anywhere; }
+.email-settings-test .inspection-actions { align-items: center; gap: 16px; }
+.email-settings-test a { display: inline-flex; align-items: center; min-height: 44px; color: #675019; }
+@media (max-width: 600px) {
+  .email-settings .inspection-actions { flex-direction: column; align-items: stretch; }
+  .email-settings .inspection-fields > button { width: 100%; }
+}

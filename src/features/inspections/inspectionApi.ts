@@ -1,5 +1,6 @@
 // Send inspection requests using the existing ArcGIS login. Never store its token here.
-import identityManager from '@arcgis/core/identity/IdentityManager.js';
+import { inspectionToken } from '../../auth/arcgisToken';
+export { inspectionToken } from '../../auth/arcgisToken';
 import type { Facility } from '../../gis/facilities';
 import type { Checklist } from './checklist';
 import { inspectionPreviewEnabled, startPreview, savePreview, getPreviewRecords } from './inspectionPreview';
@@ -35,15 +36,6 @@ export type LatestInspection = {
 
 export class InspectionApiError extends Error {
   constructor(message: string, public fields: Record<string, string> = {}) { super(message); }
-}
-
-export async function inspectionToken(): Promise<string> {
-  try {
-    const credential = await identityManager.checkSignInStatus('https://www.arcgis.com/sharing');
-    return credential.token;
-  } catch {
-    throw new Error('Your ArcGIS session expired. Sign in again before saving.');
-  }
 }
 
 async function request(path: string, method: string, body: unknown): Promise<{

@@ -15,6 +15,9 @@ app/
 │   ├── App.tsx                     Page layout and the facility chosen for inspection
 │   ├── main.tsx                    Uses localhost for local OAuth, starts React
 │   ├── styles.css                  Shared colors, fonts, and buttons
+│   ├── auth/
+│   │   ├── arcgisToken.ts          Reuses the current ArcGIS credential
+│   │   └── useAppSession.ts        Verified account, role, permissions, and reload state
 │   ├── components/
 │   │   ├── AppHeader.tsx           UMBC logo, app title, and main navigation
 │   │   ├── AppNavigation.tsx       Map and Inspections view buttons
@@ -26,6 +29,20 @@ app/
 │   │   ├── MapPanel.tsx            Compact map summary and Facility/Account views
 │   │   └── MapCanvas.tsx           HTML element that holds the ArcGIS map
 │   ├── features/
+│   │   ├── facilities/
+│   │   │   ├── FacilityManagement.tsx   Lists published BMPs and opens the selected record
+│   │   │   ├── FacilityRecordPanel.tsx  Reads records and handles admin field edits
+│   │   │   ├── facilityApi.ts           Authenticated facility list, detail and save requests
+│   │   │   └── facility-record.css      Facility picker and record layout
+│   │   ├── admin/
+│   │   │   ├── AdminDashboard.tsx       System management options and inspection configuration
+│   │   │   ├── SystemSettingsPanel.tsx   Edits email and report settings in one form
+│   │   │   ├── systemSettingsApi.ts      Loads and saves the shared settings
+│   │   │   ├── system-settings.css       Settings form layout
+│   │   │   └── dashboard.css            Responsive dashboard layout
+│   │   ├── accounts/
+│   │   │   ├── AdminManager.tsx         Verified teammate picker and admin list
+│   │   │   └── adminApi.ts              Authenticated requests to list, promote and demote accounts
 │   │   └── inspections/
 │   │       ├── InspectionsPage.tsx      Independent inspections workspace and page actions
 │   │       ├── inspections-page.css    Desktop columns, tablet layout, and phone report cards
@@ -36,6 +53,8 @@ app/
 │   │       ├── InspectionHistory.tsx    Facility history, date sorting, and pagination
 │   │       ├── InspectionHistoryFilters.tsx  Date/result/inspector inputs, apply and clear
 │   │       ├── InspectionReport.tsx     Read-only completed report dialog
+│   │       ├── InspectionEmailStatus.tsx   Notification status, recipient, timestamps, and retry
+│   │       ├── inspectionEmailApi.ts    Notification metadata type and status/retry requests
 │   │       ├── ChecklistDetails.tsx     Saved answers and question comments
 │   │       ├── InspectionPhotoGallery.tsx  Loads attached photos when requested
 │   │       ├── InspectionResultBadge.tsx   Text and color for the saved result
@@ -69,6 +88,8 @@ app/
 │   ├── src/
 │   │   ├── index.js                   Starts API and applies database migrations
 │   │   ├── app.js                     Express setup, write guard, and error handling
+│   │   ├── access.js                  Role permissions, shared authentication, and permission checks
+│   │   ├── administrators.js          Organization-scoped admin directory and grant changes
 │   │   ├── arcgis.js                  Verifies inspector and facility against ArcGIS
 │   │   ├── inspections.js             Start, save, submit, and retrieve inspection records
 │   │   ├── inspection-history.js      Completed reports by facility, owner, and date
@@ -76,11 +97,22 @@ app/
 │   │   ├── checklists.js              Validates saved answers
 │   │   ├── checklist-templates.json   Shared CBLP question definitions
 │   │   ├── inspection-results.js      Existing provisional result rules
+│   │   ├── notifications/
+│   │   │   ├── failure-email.js       Default failure email subject/body
+│   │   │   ├── mailer.js              Chooses Gmail or local Mailpit delivery
+│   │   │   ├── gmail-mailer.js        Gmail authentication, TLS, and sender checks
+│   │   │   ├── email-settings.js      Admin configuration and test-email routes
+│   │   │   ├── settings-store.js      Validates and saves email and report settings
+│   │   │   └── inspection-email.js    Delivery tracking and retries after submission
 │   │   ├── errors.js                  HTTP errors sent to the frontend
 │   │   ├── schema.sql                 Base inspection table
 │   │   ├── install-schema.js          Applies schema and numbered migrations
 │   │   └── migrations/                Additive changes to database storage
 │   ├── test/                         API tests using isolated PostgreSQL schemas
+│   ├── scripts/
+│   │   ├── preview-failure-email.js   Prints a fictional email without using the database
+│   │   └── send-test-email.js         Sends fictional mail to Mailpit without database writes
+│   │   └── verify-email.js            Checks Gmail login without sending mail
 │   ├── Dockerfile                    API container environment
 │   └── package.json / package-lock.json  Server dependencies and scripts
 ├── docs/
@@ -89,6 +121,8 @@ app/
 │   ├── beginner-guide.md         Explanation of React and the map variables
 │   ├── inspection-start.md       Current inspection flow and teammate notes
 │   ├── inspection-history.md     Report viewing, variables, API, and preview testing
+│   ├── failure-email.md          Local email setup, notification flow, and retry behavior
+│   ├── roles.md                  Role permissions, admin setup, and teammate guide
 │   ├── inspection-plan.md        Remaining inspection stages and SRS requirements
 │   ├── checklist-guide.md        CBLP form families and questions for stakeholders
 │   └── previews/                  Desktop and tablet UI screenshots
@@ -97,7 +131,7 @@ app/
 ├── .env.example                   Settings template for teammates
 ├── .gitignore                     Files Git should ignore
 ├── .dockerignore                  Files excluded from Docker builds
-├── compose.yaml                   Runs web, API, and PostgreSQL containers
+├── compose.yaml                   Runs web, API, PostgreSQL, and local Mailpit inbox
 ├── Dockerfile                     Builds the development environment
 ├── index.html                     Browser page where React starts
 ├── package.json                   Dependencies and npm commands
@@ -117,7 +151,7 @@ app/
 
 `facility` is the current map selection. `inspectionFacility` is the copy chosen when the form opens. `inspection` is the saved record. `facilityConfirmed` means that record loaded successfully. `isDirty` means inputs differ from the saved record. `version` prevents overwriting newer edits. The two facility values are separate so map changes cannot silently move an inspection to a different BMP.
 
-We reuse `Facility` and define `Inspection` beside its API calls. Missing asset tags are shown clearly. Each inspection stores a facility snapshot, a verified inspector, and versioned checklist answers. The question definitions live in `server/src/checklist-templates.json`; migrations add checklist storage, photo references, a failure flag, and submission time. Report revisions and alerts remain future work. See [inspection start](inspection-start.md) before extending this feature.
+We reuse `Facility` and define `Inspection` beside its API calls. Missing asset tags are shown clearly. Each inspection stores a facility snapshot, a verified inspector, and versioned checklist answers. The question definitions live in `server/src/checklist-templates.json`; migrations add checklist storage, photo references, a failure flag, and submission time. Report revisions and real email delivery remain future work. Failed submissions send to the local Mailpit test inbox; delivery status and retries live in their own files. See [inspection start](inspection-start.md) before extending this feature.
 
 ## Follow inspection history
 
@@ -127,3 +161,15 @@ We reuse `Facility` and define `Inspection` beside its API calls. Missing asset 
 - [Phone compact summary](previews/phone-map.jpg)
 - [Portrait tablet details](previews/tablet-details.jpg)
 - [Landscape tablet details](previews/tablet-landscape.jpg)
+
+## Follow a failure email
+
+`inspections.js` commits the completed report first. `inspection-email.js` uses `failure-email.js` for the message and `mailer.js` to send it to Mailpit. The `inspection_emails` table keeps delivery status separate from the report. `InspectionEmailStatus` reads that status and retries mail without changing inspection answers. Preview records never send mail. See [test email guide](failure-email.md) for commands and the file list.
+
+**Admin → System settings** and the shortcut in **Inspections** open `SystemSettingsPanel`. The form keeps a draft until I click **Save system settings**. That sends one versioned request through `systemSettingsApi.ts`. The API saves both sections in the PostgreSQL `notification_settings` row. Migration 007 added the email fields and migration 010 adds the report title and optional footer.
+
+Failed inspection emails use the saved recipient, subject, and message. Opening a saved completed report loads its current title and footer alongside the inspection. `InspectionReport.tsx` displays both. In-memory demo reports use the default heading.
+
+Migration 008 adds delivery details to `inspection_emails`: the recipient used for the latest attempt, attempt time, and delivery mode. Sent time and status stay with that record. `inspection-email.js` returns those saved values; `inspectionEmailApi.ts` types them as `EmailNotification`; `InspectionEmailStatus.tsx` shows them beside the completed inspection. Settings edits do not change old sent recipients.
+
+`gmail-mailer.js` uses Nodemailer over TLS and forces the From address to match the configured Gmail account. `verify-email.js` checks that account without sending mail. The settings panel shows the provider and setup status; it never receives the App Password.

@@ -11,6 +11,8 @@ import InspectionForm from "./features/inspections/InspectionForm";
 import InspectionsPage from './features/inspections/InspectionsPage';
 import type { AppView } from './components/AppNavigation';
 import { inspectionPreviewEnabled } from './features/inspections/inspectionPreview';
+import { useAppSession } from './auth/useAppSession';
+import AdminDashboard from './features/admin/AdminDashboard';
 
 export default function App() {
   const {
@@ -30,6 +32,7 @@ export default function App() {
     signIn,
     signOut,
     filterByType,
+    refreshFacility,
     searchFacilities,
     selectSearchResult,
     clearSearch,
@@ -37,18 +40,23 @@ export default function App() {
   } = useStormwaterMap();
 
   const [inspectionFacility, setInspectionFacility] = useState<Facility | null>(null);
-  const [view, setView] = useState<AppView>('map');
+  const [requestedView, setView] = useState<AppView>('map');
   const [inspectionStatusRefresh, setInspectionStatusRefresh] = useState(0);
+  const access = useAppSession(connection.state === 'connected');
+  const showAdmin = access.user?.role === 'administrator';
+  const view = requestedView === 'admin' && !showAdmin ? 'map' : requestedView;
+  const canInspect = connection.state === 'connected'
+    && (inspectionPreviewEnabled || Boolean(access.user?.permissions.manageOwnInspections));
 
   function startInspection(selectedFacility: Facility) {
-    if (connection.state !== "connected" || !hasFacilityId(selectedFacility)) return;
+    if (!canInspect || !hasFacilityId(selectedFacility)) return;
     // Keep the inspection tied to this BMP, even if the map selection changes.
     setInspectionFacility({ ...selectedFacility });
   }
 
   return (
     <div className="app-shell">
-      <AppHeader view={view} onChange={setView} />
+      <AppHeader view={view} onChange={setView} showAdmin={showAdmin} />
       {inspectionPreviewEnabled && <p className="inspection-preview-banner">Inspection preview · Changes stay in this tab only · Database writes are disabled</p>}
 
       {/* Keep ArcGIS mounted so switching tabs preserves the map position and selection. */}
@@ -98,11 +106,15 @@ export default function App() {
           onSignOut={signOut}
           onStartInspection={startInspection}
           inspectionStatusRefresh={inspectionStatusRefresh}
+          access={access}
+          canInspect={canInspect}
         />
       </main>
       <InspectionsPage facility={facility} active={view === 'inspections'}
-        canStart={connection.state === 'connected'} refresh={inspectionStatusRefresh}
+        canStart={canInspect} canManageNotifications={Boolean(access.user?.permissions.manageNotifications)} refresh={inspectionStatusRefresh}
         onMap={() => setView('map')} onStart={startInspection} />
+      {view === 'admin' && access.user && <AdminDashboard user={access.user} facility={facility}
+        onMap={() => setView('map')} onSaved={refreshFacility} />}
       {inspectionFacility && (
         <InspectionForm facility={inspectionFacility} onClose={() => setInspectionFacility(null)}
           onSubmitted={() => setInspectionStatusRefresh((current) => current + 1)} />
