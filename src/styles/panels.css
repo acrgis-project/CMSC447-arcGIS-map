@@ -116,3 +116,21 @@
 .connection-panel .text-button {
   margin-top: 12px;
 }
+
+.admin-manager {
+  margin-top: 16px;
+  padding-block: 8px 16px;
+  border-block: 1px solid var(--border);
+}
+.admin-manager ul { list-style: none; margin: 0 0 16px; padding: 0; }
+.admin-manager li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+}
+.admin-manager form { display: grid; gap: 8px; }
+.admin-manager select { min-width: 0; width: 100%; min-height: 44px; font-size: 16px; }

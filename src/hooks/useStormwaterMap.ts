@@ -44,6 +44,8 @@ function errorMessage(error: unknown): string {
       if (message.includes("You do not have access to this resource")) {
         return "ArcGIS sign-in worked, but this account cannot access the stormwater service.";
       }
+      // ArcGIS request errors can include signed URLs. Keep those out of the page.
+      if (/https?:\/\/|token[=:]/i.test(message)) return 'ArcGIS could not load the facility data. Please try again.';
       return message;
     }
   }
@@ -113,6 +115,12 @@ export function useStormwaterMap() {
     selection.current?.clear();
     clearSearch();
     setSelectedType(type);
+  }
+
+  function refreshFacility(updated: Facility) {
+    bmpLayer.current?.refresh();
+    clearSearch();
+    setFacility(current => current?.bmpId === updated.bmpId ? updated : current);
   }
 
   // Editing the search or changing the filter makes old matches out of date.
@@ -275,6 +283,7 @@ export function useStormwaterMap() {
     signIn,
     signOut,
     filterByType,
+    refreshFacility,
     clearSearch,
     showCampus,
     searchFacilities,

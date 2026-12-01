@@ -46,6 +46,7 @@
 .report-facts dt, .report-checklist dt { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
 .report-facts dd, .report-checklist dd { margin: 0; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
 .report-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.inspection-report .inspection-header h2 { overflow-wrap: anywhere; }
 .report-checklist details { border: 1px solid var(--border); border-radius: 8px; margin-block: 12px; padding: 0 16px; }
 .report-checklist summary { cursor: pointer; padding-block: 16px; min-height: 44px; font-weight: 700; }
 .report-checklist summary:focus-visible { outline: 3px solid #956100; }

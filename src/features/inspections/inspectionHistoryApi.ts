@@ -37,13 +37,17 @@ export async function listInspectionHistory(bmpId: string, sort: DateOrder, page
   return read(`?${new URLSearchParams({ bmpId, sort, page: String(page), ...filters })}`, signal);
 }
 
-export async function getInspectionReport(id: string, signal?: AbortSignal): Promise<Inspection> {
+type ReportSettings = { title: string; footer: string };
+export type CompletedReport = { inspection: Inspection; reportSettings: ReportSettings };
+export const defaultReportSettings: ReportSettings = { title: 'Inspection report', footer: '' };
+
+export async function getInspectionReport(id: string, signal?: AbortSignal): Promise<CompletedReport> {
   if (inspectionPreviewEnabled) {
     const record = getPreviewRecords().find((item) => item.id === id && item.status === 'submitted');
     if (!record) throw new Error('This demo report is no longer available. Return to the list.');
-    return record;
+    return { inspection: record, reportSettings: defaultReportSettings };
   }
-  const { inspection } = await read(`/${encodeURIComponent(id)}`, signal);
+  const { inspection, reportSettings } = await read(`/${encodeURIComponent(id)}`, signal);
   inspection.facility.location ??= 'Not available';
-  return inspection;
+  return { inspection, reportSettings: reportSettings ?? defaultReportSettings };
 }

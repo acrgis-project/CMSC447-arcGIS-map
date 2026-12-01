@@ -7,6 +7,9 @@ import { join } from 'node:path';
 import pg from 'pg';
 import { createApp } from '../src/app.js';
 import { installSchema } from '../src/install-schema.js';
+import { createInspectionEmail } from '../src/notifications/inspection-email.js';
+import { createTestMailer } from '../src/notifications/mailer.js';
+import { createSettingsStore } from '../src/notifications/settings-store.js';
 
 test('submission validates, persists answers/notes/photos, confirms once, and updates latest facility result', async () => {
   const admin = new pg.Pool();
@@ -31,7 +34,21 @@ test('submission validates, persists answers/notes/photos, confirms once, and up
       inspector: async (token) => ({ username: token, name: token, orgId: 'umbc' }),
       facility: async () => ({ source: 'https://example.test/FeatureServer/16', globalId: 'G-1', snapshot }),
     };
-    server = createApp(pool, arcgis, { photoStorageDir }).listen(0, '127.0.0.1');
+    let sendAttempts = 0;
+    let smtpUnavailable = true;
+    let configuredRecipient = 'first@example.test';
+    const localMailer = process.env.TEST_EMAIL_SMTP === 'true' ? createTestMailer() : null;
+    const inspectionEmail = createInspectionEmail(pool, {
+      settings: () => ({ mode: 'local-test' }),
+      async send(message, settings) {
+        sendAttempts++;
+        if (smtpUnavailable) throw new Error('Simulated SMTP outage');
+        assert.match(message.text, /Facility ID: BMP-1/);
+        assert.match(message.text, /Asset tag: A-1/);
+        return localMailer ? localMailer.send(message, settings) : 'test-message-id';
+      },
+    }, { load: async () => ({ recipientAddress: configuredRecipient }) });
+    server = createApp(pool, arcgis, { photoStorageDir, inspectionEmail, adminUsernames: ['admin'] }).listen(0, '127.0.0.1');
     await new Promise((resolve) => server.once('listening', resolve));
     const base = `http://127.0.0.1:${server.address().port}/api/inspections`;
     async function json(method, path, body, user = 'alice') {
@@ -44,6 +61,7 @@ test('submission validates, persists answers/notes/photos, confirms once, and up
     const start = await json('POST', '', { bmpId: 'BMP-1', confirmedFacility: snapshot, inspectionDate: '2026-10-21' });
     assert.equal(start.status, 201);
     const id = start.body.inspection.id;
+    assert.equal((await json('GET', `/${id}`, undefined, 'admin')).status, 404, 'Admins cannot open another inspector’s draft');
     assert.equal((await json('GET', '/latest?bmpId=BMP-1')).body.latestInspection, null);
     const data = { inspectionDate: '2026-10-21', notes: 'Inlet clear; one photo attached.', checklist, version: 1 };
     const incomplete = await json('POST', `/${id}/submit`, { ...data, checklist: { ...checklist, answers: { isPresent: 'yes' } } });
@@ -63,9 +81,19 @@ test('submission validates, persists answers/notes/photos, confirms once, and up
     assert.equal(submitted.status, 201);
     assert.equal(submitted.body.inspection.status, 'submitted');
     assert.equal(submitted.body.inspection.result.status, 'pass');
+    assert.equal(submitted.body.emailNotification.status, 'skipped');
+    assert.equal(sendAttempts, 0);
+    assert.equal((await json('POST', `/${id}/email`)).status, 409);
     assert.equal(submitted.body.inspection.notes, data.notes);
     assert.equal(submitted.body.photoCount, 1);
     assert.ok(submitted.body.inspection.submittedAt);
+    const originalReport = (await json('GET', `/${id}`)).body;
+    assert.deepEqual(originalReport.reportSettings, { title: 'Inspection report', footer: '' });
+    const settings = createSettingsStore(pool, {});
+    await settings.save({ ...await settings.load(), reportTitle: 'Campus inspection', reportFooter: 'Facilities team' }, 'admin');
+    const reopened = (await json('GET', `/${id}`)).body;
+    assert.deepEqual(reopened.reportSettings, { title: 'Campus inspection', footer: 'Facilities team' });
+    assert.deepEqual(reopened.inspection, originalReport.inspection);
     const retry = await json('POST', `/${id}/submit`, data);
     assert.equal(retry.status, 200);
     assert.equal(retry.body.alreadySubmitted, true);
@@ -78,6 +106,10 @@ test('submission validates, persists answers/notes/photos, confirms once, and up
       headers: { Authorization: 'Bearer alice', 'Content-Type': 'image/png' }, body: png });
     assert.equal(lateUpload.status, 409);
     assert.equal((await json('GET', `/${id}`, undefined, 'bob')).status, 404);
+    assert.equal((await json('GET', `/${id}`, undefined, 'admin')).status, 404, 'Admin role does not grant access to another inspector’s full report');
+    assert.equal((await json('GET', `/${id}/photos`, undefined, 'admin')).status, 404);
+    assert.equal((await json('GET', `/${id}/photos`, undefined, 'bob')).status, 404);
+    assert.equal((await json('PATCH', `/${id}`, data, 'admin')).status, 409);
     const latestPass = await json('GET', '/latest?bmpId=BMP-1', undefined, 'bob');
     assert.equal(latestPass.body.latestInspection.id, id);
     assert.equal(latestPass.body.latestInspection.result.status, 'pass');
@@ -100,6 +132,53 @@ test('submission validates, persists answers/notes/photos, confirms once, and up
     assert.equal(failed.status, 201);
     assert.equal(failed.body.inspection.result.status, 'fail');
     assert.equal(failed.body.inspection.result.flagged, true);
+    // An SMTP outage must not turn a successful inspection submission into an error.
+    const failedId = second.body.inspection.id;
+    assert.equal(failed.body.emailNotification.status, 'failed');
+    assert.equal(failed.body.emailNotification.recipient, 'first@example.test');
+    assert.equal(failed.body.emailNotification.sentAt, null);
+    assert.ok(failed.body.emailNotification.lastAttemptAt);
+    assert.equal(failed.body.emailNotification.attempts, 1);
+    assert.equal(failed.body.emailNotification.mode, 'local-test');
+    assert.equal(sendAttempts, 1);
+    assert.equal((await json('GET', `/${failedId}`, undefined, 'bob')).body.inspection.status, 'submitted');
+    assert.equal((await json('POST', `/${failedId}/email`, undefined, 'alice')).status, 404);
+    assert.equal((await json('GET', `/${failedId}/email`, undefined, 'alice')).status, 404);
+    assert.equal((await json('GET', `/${failedId}/email`, undefined, 'bob')).body.emailNotification.status, 'failed');
+    const retryDuringOutage = await json('POST', `/${failedId}/email`, undefined, 'bob');
+    assert.equal(retryDuringOutage.status, 503);
+    assert.equal(retryDuringOutage.body.emailNotification.status, 'failed');
+    smtpUnavailable = false;
+    configuredRecipient = 'second@example.test';
+    const deliveries = await Promise.all([
+      json('POST', `/${failedId}/email`, undefined, 'bob'),
+      json('POST', `/${failedId}/email`, undefined, 'bob'),
+    ]);
+    assert.ok(deliveries.every((delivery) => delivery.body.emailNotification.status === 'sent'));
+    const notification = deliveries[0].body.emailNotification;
+    assert.equal(notification.recipient, 'second@example.test');
+    assert.ok(notification.sentAt);
+    assert.ok(notification.lastAttemptAt);
+    assert.equal(notification.attempts, 3);
+    assert.deepEqual(deliveries[1].body.emailNotification, notification);
+    configuredRecipient = 'changed-after-sending@example.test';
+    assert.deepEqual((await json('GET', `/${failedId}/email`, undefined, 'bob')).body.emailNotification, notification,
+      'Changing settings does not change the recipient recorded for an existing sent notification');
+    const storedNotification = await createInspectionEmail(pool, {}).status(failedId);
+    assert.equal(storedNotification.recipient, notification.recipient);
+    assert.equal(storedNotification.sentAt.toISOString(), notification.sentAt);
+    assert.equal(sendAttempts, 3, 'Concurrent retries only send once after the outage');
+    const repeatedSubmission = await json('POST', `/${failedId}/submit`,
+      { inspectionDate: '2026-10-22', notes: 'Sediment build-up.', checklist: failedChecklist, version: 1 }, 'bob');
+    assert.equal(repeatedSubmission.status, 200);
+    assert.equal(repeatedSubmission.body.emailNotification.status, 'sent');
+    assert.deepEqual(repeatedSubmission.body.emailNotification, notification);
+    assert.equal(sendAttempts, 3, 'Submission retry does not resend successful mail');
+    const deliveryRow = (await pool.query('SELECT * FROM inspection_emails WHERE inspection_id=$1', [failedId])).rows[0];
+    assert.equal(deliveryRow.attempts, 3);
+    assert.ok(deliveryRow.sent_at);
+    assert.equal(deliveryRow.recipient, 'second@example.test');
+    assert.equal(deliveryRow.sent_at.toISOString(), notification.sentAt);
     const latestFail = await json('GET', '/latest?bmpId=BMP-1');
     assert.equal(latestFail.body.latestInspection.id, second.body.inspection.id);
     assert.equal(latestFail.body.latestInspection.result.status, 'fail');
@@ -107,6 +186,21 @@ test('submission validates, persists answers/notes/photos, confirms once, and up
       [second.body.inspection.id])).rows[0].failed_flag, true);
     assert.equal((await admin.query(`SELECT submitted_result->>'status' AS status FROM ${schema}.inspections WHERE id=$1`,
       [second.body.inspection.id])).rows[0].status, 'fail');
+
+    const third = await json('POST', '', { bmpId: 'BMP-1', confirmedFacility: snapshot, inspectionDate: '2026-10-23' });
+    const automatic = await json('POST', `/${third.body.inspection.id}/submit`,
+      { inspectionDate: '2026-10-23', notes: 'Fictional email integration test.', checklist: failedChecklist, version: 1 });
+    assert.equal(automatic.status, 201);
+    assert.equal(automatic.body.emailNotification.status, 'sent');
+    assert.equal(sendAttempts, 4, 'A new failed inspection sends automatically');
+    // Old delivery rows have no address or mode. Never fill them from today's settings.
+    await pool.query(`UPDATE inspection_emails SET recipient=NULL, delivery_mode=NULL,
+      last_attempt_at=NULL WHERE inspection_id=$1`, [third.body.inspection.id]);
+    const legacy = (await json('GET', `/${third.body.inspection.id}/email`)).body.emailNotification;
+    assert.equal(legacy.status, 'sent');
+    assert.equal(legacy.recipient, null);
+    assert.equal(legacy.mode, null);
+    assert.ok(legacy.sentAt);
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     await pool.end();

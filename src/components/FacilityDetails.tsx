@@ -2,6 +2,16 @@
 import { hasFacilityId, type Facility } from "../gis/facilities";
 import { useEffect, useState } from 'react';
 import { latestInspection, type LatestInspection } from '../features/inspections/inspectionApi';
+import FacilityRecordPanel from '../features/facilities/FacilityRecordPanel';
+
+function PublishedRecord({ bmpId }: { bmpId: string }) {
+  const [open, setOpen] = useState(false);
+  return <div>
+    <button type="button" className="text-button" aria-expanded={open}
+      onClick={() => setOpen(!open)}>{open ? 'Hide facility record' : 'View facility record'}</button>
+    {open && <FacilityRecordPanel bmpId={bmpId} />}
+  </div>;
+}
 
 // A null facility means no BMP is selected yet.
 type Props = {
@@ -108,6 +118,7 @@ export default function FacilityDetails({ facility, canStartInspection, onStartI
             <dt>Type</dt><dd>{facility.type}</dd>
             <dt>SWM number</dt><dd>{facility.trackingNumber}</dd>
           </dl>
+          {hasFacilityId(facility) && <PublishedRecord key={facility.bmpId} bmpId={facility.bmpId} />}
           {canStartInspection && <div className="facility-latest-inspection" aria-live="polite">
             <h3>Latest submitted inspection</h3>
             {latestLoading ? <p>Loading status...</p>

@@ -4,6 +4,7 @@ import type { Facility } from "../../gis/facilities";
 import FacilityConfirmation from "./FacilityConfirmation";
 import ChecklistEditor from './ChecklistEditor';
 import PhotoUploader from './PhotoUploader';
+import InspectionEmailStatus from './InspectionEmailStatus';
 import type { Checklist } from './checklist';
 import { startInspection, saveInspection, submitInspection, InspectionApiError, type Inspection } from './inspectionApi';
 import { inspectionPreviewEnabled } from './inspectionPreview';
@@ -218,7 +219,8 @@ export default function InspectionForm({ facility, onClose, onSubmitted }: Props
           </section>
 
           {inspection.result.flagged && <p className="inspection-result-flag">Failed inspection flagged for follow-up.</p>}
-          <p>The facility panel shows the newest submitted inspection by inspection date. No email alert is sent by this step.</p>
+          <p>The facility panel shows the newest submitted inspection by inspection date.</p>
+          {inspection.result.status === 'fail' && <InspectionEmailStatus key={inspection.id} inspectionId={inspection.id} />}
           <PhotoUploader inspectionId={inspection.id} onUploadBusyChange={setPhotoBusy}
             onPendingPhotosChange={setPendingPhotoCount} disabled readOnly />
           <button type="button" onClick={closeForm}>Back to map</button>

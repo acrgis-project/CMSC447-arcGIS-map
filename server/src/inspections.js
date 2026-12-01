@@ -6,6 +6,8 @@ import { validateChecklist } from './checklists.js';
 import { calculateInspectionResult } from './inspection-results.js';
 import { photoRoutes } from './photos.js';
 import { inspectionHistory } from './inspection-history.js';
+import { loadReportSettings } from './notifications/settings-store.js';
+import { requirePermission } from './access.js';
 
 function validDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
@@ -26,15 +28,11 @@ function record(row) {
   };
 }
 
-export function inspectionRoutes(pool, arcgis, photoStorageDir) {
+export function inspectionRoutes(pool, arcgis, photoStorageDir, inspectionEmail, access) {
   const router = Router();
-  router.use(async (req, res, next) => {
-    const match = req.get('authorization')?.match(/^Bearer (\S+)$/);
-    if (!match) throw new HttpError(401, 'Sign in to start or save an inspection.');
-    req.arcgisToken = match[1];
-    req.inspector = await arcgis.inspector(match[1]);
-    res.set('Cache-Control', 'no-store');
-    next();
+  router.use(access.authenticate, (req, res, next) => {
+    const permission = ['GET', 'HEAD', 'OPTIONS'].includes(req.method) ? 'viewOwnReports' : 'manageOwnInspections';
+    requirePermission(permission)(req, res, next);
   });
 
   router.post('/', async (req, res) => {
@@ -97,7 +95,29 @@ export function inspectionRoutes(pool, arcgis, photoStorageDir) {
       WHERE id=$1 AND inspector_org_id=$2 AND inspector_username=$3`,
       [req.params.id, req.inspector.orgId, req.inspector.username]);
     if (!result.rowCount) throw new HttpError(404, 'Inspection not found.');
-    res.json({ inspection: record(result.rows[0]) });
+    const inspection = record(result.rows[0]);
+    if (inspection.status === 'submitted') {
+      return res.json({ inspection, reportSettings: await loadReportSettings(pool) });
+    }
+    res.json({ inspection });
+  });
+
+  // Email actions use the same report ownership check as the completed checklist.
+  router.route('/:id/email').all(async (req, res, next) => {
+    const found = await pool.query(`SELECT *, inspection_date::text FROM inspections
+      WHERE id=$1 AND inspector_org_id=$2 AND inspector_username=$3`,
+    [req.params.id, req.inspector.orgId, req.inspector.username]);
+    if (!found.rowCount) throw new HttpError(404, 'Inspection not found.');
+    req.emailInspection = record(found.rows[0]);
+    if (req.emailInspection.status !== 'submitted' || req.emailInspection.result.status !== 'fail') {
+      throw new HttpError(409, 'Email notifications are only for submitted, failed inspections.');
+    }
+    next();
+  }).get(async (req, res) => {
+    res.json({ emailNotification: inspectionEmail ? await inspectionEmail.status(req.params.id) : { status: 'disabled' } });
+  }).post(requirePermission('retryOwnNotifications'), async (req, res) => {
+    const emailNotification = inspectionEmail ? await inspectionEmail.send(req.emailInspection) : { status: 'disabled' };
+    res.status(emailNotification.status === 'failed' ? 503 : 200).json({ emailNotification });
   });
 
   router.patch('/:id', async (req, res) => {
@@ -163,12 +183,18 @@ export function inspectionRoutes(pool, arcgis, photoStorageDir) {
       }
       photoCount = (await client.query('SELECT count(*)::integer AS total FROM inspection_photos WHERE inspection_id=$1',
         [req.params.id])).rows[0].total;
+      if (inspectionEmail && record(row).result.status === 'fail') {
+        await client.query('INSERT INTO inspection_emails (inspection_id) VALUES ($1) ON CONFLICT DO NOTHING', [row.id]);
+      }
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
       throw error;
     } finally { client.release(); }
-    res.status(alreadySubmitted ? 200 : 201).json({ inspection: record(row), photoCount, alreadySubmitted });
+    const inspection = record(row);
+    // The report is committed before contacting SMTP. A retry uses the saved report.
+    const emailNotification = inspectionEmail ? await inspectionEmail.send(inspection) : { status: 'disabled' };
+    res.status(alreadySubmitted ? 200 : 201).json({ inspection, photoCount, alreadySubmitted, emailNotification });
   });
   router.use('/:id/photos', photoRoutes(pool, photoStorageDir));
   return router;

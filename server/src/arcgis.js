@@ -1,5 +1,6 @@
 // Verify the signed-in account and read facility values from our configured GIS service.
 import { HttpError } from './errors.js';
+import { describeFacility, changedAttributes } from './facility-record.js';
 
 function locationFromGeometry(geometry) {
   if (!geometry) return 'Not available';
@@ -54,7 +55,7 @@ export function createArcgis(config, request = fetch) {
     return { username: user.username, name: user.fullName || user.username, orgId: user.orgId };
   }
 
-  async function facility(bmpId, token) {
+  async function facilityLayer(token) {
     let url = config.layerUrl.replace(/\/$/, '');
     if (/\/FeatureServer$/i.test(url)) {
       const service = await read(url, token);
@@ -84,6 +85,30 @@ export function createArcgis(config, request = fetch) {
       'Address', 'Longitude, Latitude', 'Latitude, Longitude']);
     // Field names come from service metadata; values are escaped before forming SQL.
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(id)) throw new HttpError(503, 'Unsupported BMP ID field name.');
+    return { url, metadata, id, name, tag, type, swm, location };
+  }
+
+  async function listFacilities(token) {
+    const { url, metadata, id, name } = await facilityLayer(token);
+    const query = url + '/query';
+    const { objectIds } = await read(query, token, { where: '1=1', returnIdsOnly: 'true' });
+    if (!Array.isArray(objectIds)) throw new HttpError(502, 'ArcGIS did not return the facility list.');
+    const rows = [];
+    const batchSize = Math.max(1, Math.min(metadata.maxRecordCount || 100, 100));
+    for (let start = 0; start < objectIds.length; start += batchSize) {
+      const data = await read(query, token, { objectIds: objectIds.slice(start, start + batchSize).join(','),
+        outFields: [id, name].join(','), returnGeometry: 'false' });
+      if (!Array.isArray(data.features) || data.exceededTransferLimit) throw new HttpError(502, 'Could not load the complete facility list.');
+      for (const { attributes } of data.features) {
+        const bmpId = String(attributes[id] ?? '').trim();
+        if (bmpId) rows.push({ bmpId, bmpName: String(attributes[name] ?? '').trim() });
+      }
+    }
+    return rows.sort((a, b) => a.bmpId.localeCompare(b.bmpId));
+  }
+
+  async function lookup(bmpId, token) {
+    const { url, metadata, id, name, tag, type, swm, location } = await facilityLayer(token);
     const data = await read(`${url}/query`, token, {
       where: `${id} = '${bmpId.replace(/'/g, "''")}'`,
       outFields: '*', returnGeometry: 'true', outSR: '4326', resultRecordCount: '2',
@@ -94,7 +119,7 @@ export function createArcgis(config, request = fetch) {
     }
     const attributes = data.features[0].attributes;
     const value = (key) => key && attributes[key] != null ? String(attributes[key]).trim() || null : null;
-    return {
+    const record = {
       source: url,
       globalId: value(metadata.globalIdField),
       snapshot: {
@@ -103,6 +128,29 @@ export function createArcgis(config, request = fetch) {
         location: value(location) || locationFromGeometry(data.features[0].geometry),
       },
     };
+    return { record, metadata, attributes, id, name, tag, type, swm };
   }
-  return { inspector, facility };
+  async function facility(bmpId, token) {
+    return (await lookup(bmpId, token)).record;
+  }
+  async function facilityRecord(bmpId, token) {
+    return describeFacility(await lookup(bmpId, token), config);
+  }
+  async function updateFacility(bmpId, token, edit) {
+    const found = await lookup(bmpId, token);
+    const current = describeFacility(found, config);
+    const attributes = changedAttributes(current, edit);
+    const oid = found.metadata.objectIdField;
+    attributes[oid] = found.attributes[oid];
+    const result = await read(found.record.source + '/updateFeatures', token, {
+      features: JSON.stringify([{ attributes }]), rollbackOnFailure: 'true',
+    });
+    const saved = result.updateResults?.[0];
+    if (!saved?.success) {
+      const code = saved?.error?.code;
+      if ([403, 1007].includes(code)) throw new HttpError(403, 'ArcGIS denied editing access to this facility.');
+      throw new HttpError(422, 'ArcGIS did not accept the edit. Reload the record and check its field values and GIS editing permissions.');
+    }
+  }
+  return { inspector, facility, listFacilities, facilityRecord, updateFacility };
 }

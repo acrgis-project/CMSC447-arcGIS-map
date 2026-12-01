@@ -71,7 +71,7 @@ export default function InspectionHistory({ facility, active, refresh }: { facil
       </div>}
       {bmpId && section === 'history' && <InspectionHistoryFilters filters={filters} inspectors={inspectors}
         onApply={(next) => { setFilters({ ...next }); setPage(0); }} onClear={clearFilters} />}
-      {!inspectionPreviewEnabled && bmpId && <p className="inspection-note">Only your completed reports are shown. Team roles will be added later.</p>}
+      {!inspectionPreviewEnabled && bmpId && <p className="inspection-note">Completed reports are private to their inspector. Administrators manage notification settings.</p>}
       {inspectionPreviewEnabled && <button type="button" className="text-button history-reset" onClick={() => { resetPreview(); setWorkId(null); setPage(0); }}>Reset demo examples</button>}
     </aside>
     <section className="history-results" aria-label="Facility inspection history">

@@ -4,6 +4,7 @@ import type { Facility } from "../gis/facilities";
 import type { MapConnection } from "../hooks/useStormwaterMap";
 import ConnectionPanel from "./ConnectionPanel";
 import FacilityDetails from "./FacilityDetails";
+import type { SessionAccess } from '../auth/useAppSession';
 
 type Props = {
   panelRef: Ref<HTMLElement>;
@@ -13,10 +14,12 @@ type Props = {
   onSignOut: () => void;
   onStartInspection: (facility: Facility) => void;
   inspectionStatusRefresh: number;
+  access: SessionAccess;
+  canInspect: boolean;
 };
 
 export default function MapPanel({ panelRef, facility, connection, onSignIn, onSignOut, onStartInspection,
-  inspectionStatusRefresh }: Props) {
+  inspectionStatusRefresh, access, canInspect }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [activePanel, setActivePanel] = useState<"facility" | "account">("facility");
 
@@ -68,11 +71,11 @@ export default function MapPanel({ panelRef, facility, connection, onSignIn, onS
         {activePanel === "facility"
           ? <FacilityDetails
               facility={facility}
-              canStartInspection={connection.state === "connected"}
+              canStartInspection={canInspect}
               onStartInspection={onStartInspection}
               inspectionStatusRefresh={inspectionStatusRefresh}
             />
-          : <ConnectionPanel connection={connection} onSignIn={onSignIn} onSignOut={onSignOut} />}
+          : <ConnectionPanel connection={connection} onSignIn={onSignIn} onSignOut={onSignOut} access={access} />}
       </div>
     </aside>
   );

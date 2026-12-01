@@ -5,6 +5,17 @@ import { bmpRenderer } from "./symbols";
 
 type ServiceLayer = { id: number; name: string };
 
+// ArcGIS hosts the editable facility table. Resolve its item from the configured service.
+export async function facilityDataUrl(signal: AbortSignal): Promise<string> {
+  const service = import.meta.env.VITE_ARCGIS_LAYER_URL?.trim().replace(/(\/FeatureServer)(?:\/\d+)?\/?$/i, '$1');
+  if (!service) throw new Error('The BMP service is missing.');
+  const { data } = await esriRequest(service, { query: { f: 'json' }, responseType: 'json', signal });
+  if (typeof data.serviceItemId !== 'string' || !/^[a-f0-9]{32}$/i.test(data.serviceItemId)) {
+    throw new Error('The service has no ArcGIS Online item.');
+  }
+  return `https://www.arcgis.com/home/item.html?id=${data.serviceItemId}#data`;
+}
+
 export async function loadBmpLayer(bmpUrl: string): Promise<FeatureLayer> {
   const match = bmpUrl.trim().match(/^(.*\/FeatureServer)(?:\/(\d+))?\/?$/i);
   if (!match) {
