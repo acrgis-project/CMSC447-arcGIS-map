@@ -1,5 +1,5 @@
 // Main views share the header; switching views keeps the map and filters in memory.
-export type AppView = 'map' | 'inspections' | 'admin';
+export type AppView = 'map' | 'inspections' | 'reports' | 'admin';
 export type NavigationProps = { view: AppView; onChange: (view: AppView) => void; showAdmin: boolean };
 
 export default function AppNavigation({ view, onChange, showAdmin }: NavigationProps) {
@@ -14,5 +14,9 @@ export default function AppNavigation({ view, onChange, showAdmin }: NavigationP
     </button>
     {showAdmin && <button type="button" aria-current={view === 'admin' ? 'page' : undefined}
       aria-controls="admin-workspace" onClick={() => onChange('admin')}>Admin</button>}
+    <button type="button" aria-current={view === 'reports' ? 'page' : undefined} aria-controls="reports-workspace" onClick={() => onChange('reports')}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8" /></svg>
+      Reports
+    </button>
   </nav>;
 }
