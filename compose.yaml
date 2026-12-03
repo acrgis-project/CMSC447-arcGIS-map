@@ -34,6 +34,7 @@ services:
       APP_ORIGIN: http://localhost:5173/
       INSPECTION_PREVIEW: ${VITE_INSPECTION_PREVIEW:-false}
       PHOTO_STORAGE_DIR: /server/photos
+      SENDER_ENCRYPTION_KEY: ${SENDER_ENCRYPTION_KEY:-}
       SMTP_HOST: mailpit
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-mailpit}
       GMAIL_USER: ${GMAIL_USER:-}

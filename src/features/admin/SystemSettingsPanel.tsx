@@ -1,6 +1,6 @@
 // Keep edits here until the admin saves the email template and report settings together.
 import { useEffect, useRef, useState } from 'react';
-import { getSystemSettings, saveSystemSettings, sendSettingsTest, type SystemSettings } from './systemSettingsApi';
+import { updateSender, getSystemSettings, saveSystemSettings, sendSettingsTest, type SystemSettings } from './systemSettingsApi';
 import '../inspections/inspections.css';
 import './system-settings.css';
 
@@ -44,12 +44,24 @@ export default function SystemSettingsPanel({ onClose }: { onClose: () => void }
     if (pending.current || !draft) return;
     pending.current = true; setBusy(true); setError(''); setMessage('');
     try {
-      const result = await saveSystemSettings(draft);
+      const result = await saveSystemSettings({ ...draft, senderAddress: settings?.authenticatedSender ?? draft.senderAddress });
       setSettings(result); setDraft(result);
       setMessage('System settings saved.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save system settings.'); }
     finally { pending.current = false; setBusy(false); }
   }
+  async function changeSender(credentials?: { address: string; password: string }) {
+    if (pending.current || dirty) return;
+    pending.current = true; setBusy(true); setError(''); setMessage('');
+    try {
+      await updateSender(credentials);
+      setAttempt(value => value + 1);
+      setMessage(credentials ? 'Gmail connection verified and saved.' : 'Sender disconnected.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not update the sender.');
+    } finally { pending.current = false; setBusy(false); }
+  }
+
   async function sendTest() {
     if (pending.current || dirty) return;
     pending.current = true; setBusy(true); setError(''); setMessage('');
@@ -70,26 +82,42 @@ export default function SystemSettingsPanel({ onClose }: { onClose: () => void }
       <button type="button" disabled={busy} onClick={close}>Close</button>
     </header>
     <div className="inspection-body">
-      {settings && <p className="inspection-notice"><strong>{settings.mode === 'gmail' ? 'Gmail delivery' : 'Local test service'}</strong><br />
+      {settings && <p className="inspection-notice"><strong>{settings.mode === 'gmail' ? 'Gmail delivery' : settings.mode === 'disconnected' ? 'Delivery disconnected' : 'Local test service'}</strong><br />
         {settings.mode === 'gmail' ? 'Failure notifications go to the saved recipient through Gmail.'
-          : 'Messages go to the local test inbox.'}</p>}
+          : settings.mode === 'disconnected' ? 'Connect a sender to resume delivery.' : 'Messages go to the local test inbox.'}</p>}
       {error && <p role="alert">{error}</p>}
       <p role="status">{message}</p>
       {!settings || !draft ? error ? <button type="button" onClick={() => setAttempt((value) => value + 1)}>Retry settings</button>
         : <p role="status">Loading settings...</p> : <>
-        {settings.mode === 'gmail' && <section>
-          <p>Configured Gmail account: <strong>{settings.authenticatedSender}</strong></p>
-          {!settings.ready && <p role="status">Add the Google App Password in your local .env file, then recreate the API container to enable sending.</p>}
-        </section>}
+        {settings.editable && <form className="inspection-fields" onSubmit={event => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const data = new FormData(form);
+          void changeSender({ address: String(data.get('address')), password: String(data.get('password')) });
+          form.reset();
+        }}>
+          <h3>Sender connection</h3>
+          {settings.authenticatedSender && <p>Connected account: {settings.authenticatedSender}</p>}
+          {settings.verifiedAt && <p>Verified {new Date(settings.verifiedAt).toLocaleString()}</p>}
+          <label>Gmail address<input required type="email" name="address" /></label>
+          <label>Google app password<input required type="password" name="password" autoComplete="new-password" /></label>
+          <div className="inspection-actions">
+            <button disabled={dirty || busy}>Verify and connect</button>
+            {settings.mode === 'gmail' && <button type="button" disabled={dirty || busy} onClick={() => {
+              if (window.confirm('Disconnect this sender and pause delivery?')) void changeSender();
+            }}>Disconnect</button>}
+          </div>
+          {dirty && <p>Save or reload the settings below before changing accounts.</p>}
+        </form>}
         <form className="inspection-fields" onSubmit={(event) => { event.preventDefault(); void save(); }}>
           <h3>Failure notifications</h3>
           <label htmlFor="email-sender">Sender email address
             <input id="email-sender" type="email" required maxLength={254} autoComplete="email" autoCapitalize="none" spellCheck={false}
-              value={draft.senderAddress} disabled={busy} aria-describedby="email-sender-help"
+              value={settings.authenticatedSender ?? draft.senderAddress} disabled={busy || settings.mode === 'gmail'} aria-describedby="email-sender-help"
               onChange={(event) => change('senderAddress', event.target.value)} />
           </label>
           <p id="email-sender-help" className="inspection-note">{settings.mode === 'gmail'
-            ? 'Use the connected Gmail account as the sender. To change accounts later, update the server Gmail address and App Password too.'
+            ? 'Notifications use the connected Gmail account.'
             : 'The From address shown on test notifications.'}</p>
           <label htmlFor="email-recipient">Recipient email address
             <input id="email-recipient" type="email" required maxLength={254} autoCapitalize="none" spellCheck={false}

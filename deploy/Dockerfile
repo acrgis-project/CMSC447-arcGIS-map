@@ -1,0 +1,19 @@
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+ARG VITE_ARCGIS_CLIENT_ID
+ARG VITE_ARCGIS_LAYER_URL
+ARG VITE_ARCGIS_ID_FIELD
+ARG VITE_ARCGIS_NAME_FIELD
+ARG VITE_ARCGIS_ASSET_TAG_FIELD
+ARG VITE_ARCGIS_TYPE_FIELD
+ARG VITE_ARCGIS_TRACKING_FIELD
+ARG VITE_ARCGIS_LOCATION_FIELD
+ENV VITE_INSPECTION_PREVIEW=false
+RUN npm run build
+
+FROM nginx:stable-alpine
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html

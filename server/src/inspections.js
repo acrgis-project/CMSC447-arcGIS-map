@@ -8,6 +8,7 @@ import { photoRoutes } from './photos.js';
 import { inspectionHistory } from './inspection-history.js';
 import { loadReportSettings } from './notifications/settings-store.js';
 import { requirePermission } from './access.js';
+import { annualReport } from './annual-report.js';
 
 function validDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
@@ -81,6 +82,7 @@ export function inspectionRoutes(pool, arcgis, photoStorageDir, inspectionEmail,
     } : null });
   });
 
+  router.get('/annual-report', requirePermission('manageNotifications'), annualReport(pool));
   router.get('/', inspectionHistory(pool, arcgis));
 
   router.param('id', (req, res, next, id) => {

@@ -6,6 +6,10 @@ import { createGmailMailer } from './gmail-mailer.js';
 // Select the provider explicitly. A Gmail error must never silently fall back to Mailpit.
 export function createMailer(env = process.env, settingsStore) {
   const provider = env.EMAIL_PROVIDER || 'mailpit';
+  if (provider === 'disconnected') return {
+    settings: () => ({ mode: 'disconnected', ready: false }),
+    async send() { throw new HttpError(503, 'Connect a sender in System settings.'); },
+  };
   if (provider === 'gmail') return createGmailMailer(env, settingsStore);
   if (provider === 'mailpit') return createTestMailer(env, settingsStore);
   throw new Error('EMAIL_PROVIDER must be mailpit or gmail.');

@@ -28,7 +28,7 @@ export function createInspectionEmail(pool, mailer, settingsStore) {
       }
       let messageId, deliveryStatus, recipient = null, mode = null;
       try {
-        const mailConfig = mailer.settings?.();
+        const mailConfig = await mailer.settings?.();
         const settings = settingsStore ? await settingsStore.load() : {};
         recipient = settings.recipientAddress ?? mailConfig?.testRecipient ?? null;
         mode = mailConfig?.mode ?? null;

@@ -16,7 +16,7 @@ test('admins save durable notification settings, reject stale edits, and keep in
   const pool = new pg.Pool({ options: `-c search_path=${schema}` });
   let server;
   try {
-    await installSchema(pool);
+    await installSchema(pool, 'umbc', 'admin_user');
     const settingsStore = createSettingsStore(pool, {});
     const arcgis = { async inspector(token) {
       if (token === 'outside') throw new HttpError(403, 'Account outside the organization.');
@@ -27,8 +27,7 @@ test('admins save durable notification settings, reject stale edits, and keep in
       if (fail) throw new Error('SMTP offline: private details');
       lastMessage = message;
     } };
-    server = createApp(pool, arcgis, { allowWrites: false, mailer, settingsStore,
-      notificationAdmins: ['admin_user'] }).listen(0, '127.0.0.1');
+    server = createApp(pool, arcgis, { allowWrites: false, mailer, settingsStore }).listen(0, '127.0.0.1');
     await new Promise((resolve) => server.once('listening', resolve));
     const base = `http://127.0.0.1:${server.address().port}`;
     async function request(method, path = '', body, token = 'admin_user') {
@@ -37,7 +36,7 @@ test('admins save durable notification settings, reject stale edits, and keep in
         body: body === undefined ? undefined : JSON.stringify(body) });
       return { status: response.status, body: await response.json() };
     }
-    for (const [method, path] of [['GET', ''], ['PUT', ''], ['POST', '/test']]) {
+    for (const [method, path] of [['GET', ''], ['PUT', ''], ['POST', '/test'], ['PUT', '/sender'], ['DELETE', '/sender']]) {
       assert.equal((await request(method, path, undefined, '')).status, 401);
       assert.equal((await request(method, path, undefined, 'outside')).status, 403);
       assert.equal((await request(method, path, undefined, 'member')).status, 403);

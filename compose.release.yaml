@@ -1,0 +1,87 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      args:
+        VITE_ARCGIS_CLIENT_ID: ${VITE_ARCGIS_CLIENT_ID:?Required}
+        VITE_ARCGIS_LAYER_URL: ${VITE_ARCGIS_LAYER_URL:?Required}
+        VITE_ARCGIS_ID_FIELD: ${VITE_ARCGIS_ID_FIELD:-}
+        VITE_ARCGIS_NAME_FIELD: ${VITE_ARCGIS_NAME_FIELD:-}
+        VITE_ARCGIS_ASSET_TAG_FIELD: ${VITE_ARCGIS_ASSET_TAG_FIELD:-}
+        VITE_ARCGIS_TYPE_FIELD: ${VITE_ARCGIS_TYPE_FIELD:-}
+        VITE_ARCGIS_TRACKING_FIELD: ${VITE_ARCGIS_TRACKING_FIELD:-}
+        VITE_ARCGIS_LOCATION_FIELD: ${VITE_ARCGIS_LOCATION_FIELD:-}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    build: ./server
+    command: ["node", "src/index.js"]
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGDATABASE: stormwater
+      PGUSER: stormwater
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      ARCGIS_ORG_ID: ${ARCGIS_ORG_ID:-diQbEFavWah0WAHd}
+      ARCGIS_LAYER_URL: ${VITE_ARCGIS_LAYER_URL}
+      ARCGIS_ID_FIELD: ${VITE_ARCGIS_ID_FIELD:-MS4__BMP_ID}
+      ARCGIS_NAME_FIELD: ${VITE_ARCGIS_NAME_FIELD:-BMP_Name}
+      ARCGIS_ASSET_TAG_FIELD: ${VITE_ARCGIS_ASSET_TAG_FIELD:-}
+      ARCGIS_TYPE_FIELD: ${VITE_ARCGIS_TYPE_FIELD:-Facility_T}
+      ARCGIS_TRACKING_FIELD: ${VITE_ARCGIS_TRACKING_FIELD:-SWM_Tracki}
+      ARCGIS_LOCATION_FIELD: ${VITE_ARCGIS_LOCATION_FIELD:-}
+      ARCGIS_STATUS_FIELD: ${ARCGIS_STATUS_FIELD:-}
+      ARCGIS_DOCUMENT_FIELDS: ${ARCGIS_DOCUMENT_FIELDS:-}
+      APP_ORIGIN: ${APP_ORIGIN:?Set the public HTTPS origin}
+      INSPECTION_PREVIEW: "false"
+      PHOTO_STORAGE_DIR: /server/photos
+      SENDER_ENCRYPTION_KEY: ${SENDER_ENCRYPTION_KEY:?Set the server encryption key}
+      SMTP_HOST: mailpit
+      EMAIL_PROVIDER: ${RELEASE_EMAIL_PROVIDER:-disconnected}
+      MAILPIT_ONLY: ${MAILPIT_ONLY:-false}
+      EMAIL_FROM: ${EMAIL_FROM:-stormwater@example.test}
+      EMAIL_TEST_TO: ${EMAIL_TEST_TO:-stormwater-test@example.test}
+      NOTIFICATION_ADMIN_USERNAMES: ${NOTIFICATION_ADMIN_USERNAMES:-}
+      APP_ADMIN_USERNAMES: ${APP_ADMIN_USERNAMES-${NOTIFICATION_ADMIN_USERNAMES:-}}
+    volumes:
+      - photo_data:/server/photos
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Local test inbox only. No relay and no persistent mail volume.
+  mailpit:
+    profiles: [qa]
+    image: axllent/mailpit:v1.30.4
+    ports:
+      - "127.0.0.1:18025:8025"
+
+  db:
+    restart: unless-stopped
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: stormwater
+      POSTGRES_USER: stormwater
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stormwater -d stormwater"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
+  photo_data:
