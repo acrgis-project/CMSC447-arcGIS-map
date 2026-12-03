@@ -48,25 +48,23 @@ export default function AdminManager({ currentUser }: { currentUser: string }) {
     {message && <p role="status">{message}</p>}
     {!directory && !error && <p>Loading accounts…</p>}
     {directory && <>
-      <ul>{directory.admins.map(({ username, configured }) => <li key={username}>
+      <ul>{directory.admins.map(({ username }) => <li key={username}>
         <strong>{username}</strong>
-        {configured ? <small>Managed in .env</small>
-          : username === currentUser ? <small>Your account</small>
+        {username === currentUser ? <small>Your account</small>
           : <button type="button" disabled={saving} aria-label={`Remove admin access for ${username}`}
               onClick={() => void changeRole(username, false)}>Remove</button>}
       </li>)}</ul>
-      {directory.inspectors.length > 0 ? <form onSubmit={event => {
+      <form onSubmit={event => {
         event.preventDefault();
-        if (selected) void changeRole(selected, true);
+        if (selected.trim()) void changeRole(selected.trim(), true);
       }}>
-        <label htmlFor="admin-account">Inspector to promote</label>
-        <select id="admin-account" required disabled={saving} value={selected} onChange={event => setSelected(event.target.value)}>
-          <option value="">Choose a username</option>
-          {directory.inspectors.map(username => <option key={username}>{username}</option>)}
-        </select>
-        <button disabled={!selected || saving}>Add admin</button>
-      </form> : <p>No inspectors available to promote.</p>}
-      <p>Teammates appear after they open the app and sign in on this server.</p>
+        <label htmlFor="admin-account">UMBC ArcGIS username</label>
+        <input id="admin-account" list="known-inspectors" required maxLength={128} disabled={saving}
+          autoCapitalize="none" spellCheck={false} value={selected} onChange={event => setSelected(event.target.value)} />
+        <datalist id="known-inspectors">{directory.inspectors.map(username => <option key={username} value={username} />)}</datalist>
+        <button disabled={!selected.trim() || saving}>Add admin</button>
+      </form>
+      <p>Enter a UMBC ArcGIS username or choose a previous inspector. They can use admin tools on their next sign-in.</p>
     </>}
     <button type="button" className="text-button" disabled={saving || (!directory && !error)} onClick={refresh}>Refresh list</button>
   </section>;

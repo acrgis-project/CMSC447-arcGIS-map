@@ -18,7 +18,7 @@ test('the server assigns app roles and rejects client-supplied administrator cla
   const settingsStore = { load: async () => ({ defaultSubject: 'Test', defaultMessage: 'Example' }),
     save: async () => { writes++; return {}; } };
   const mailer = { send: async () => { throw new Error('Tests must not send mail'); } };
-  const server = createApp(emptyAccounts, arcgis, { adminUsernames: ['owner'], settingsStore, mailer }).listen(0, '127.0.0.1');
+  const server = createApp({ query: async (_, values) => ({ rows: [{ is_admin: values[1] === 'owner' }] }) }, arcgis, { settingsStore, mailer }).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   async function request(path, token, method = 'GET', body) {

@@ -6,3 +6,6 @@ dist/
 
 # Local database backups
 *.dump
+
+.env.qa
+.env.production

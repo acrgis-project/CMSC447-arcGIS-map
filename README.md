@@ -22,7 +22,7 @@ Run `docker compose up --build -d` from this folder. Set `POSTGRES_PASSWORD` in 
 
 Failed submissions now send a [test email notification](docs/failure-email.md) to the local Mailpit inbox, with separate delivery status and retry controls. Run `docker compose exec api npm run test:email` and open http://localhost:8025 to check the connection with fictional data. Preview records never send mail. No real addresses or mail accounts are used.
 
-Open **Admin → System settings** to save the failure email recipient, subject, message, and the title and footer for completed inspection reports. The **Admin** tab also links facility management, inspection configuration, and admin access. Set the first admin in server-only `APP_ADMIN_USERNAMES`. Once a teammate signs in to the same app, use **Admin → Manage admins** to promote them. See the [role guide](docs/roles.md) and [notification guide](docs/failure-email.md).
+Open **Admin → System settings** to save the failure email recipient, subject, message, and the title and footer for completed inspection reports. The **Admin** tab also links facility management, inspection configuration, and admin access. Add a UMBC ArcGIS username under **Admin > Manage admins**. See the [role guide](docs/roles.md) and [notification guide](docs/failure-email.md).
 
 For personal Gmail delivery, set server-only `EMAIL_PROVIDER=gmail`, `GMAIL_USER`, and `GMAIL_APP_PASSWORD` in `.env`, recreate the API container, and run `docker compose exec api npm run verify:email`. Save a matching sender in **System settings**. See the [Gmail setup steps](docs/failure-email.md#connect-a-personal-gmail-account).
 

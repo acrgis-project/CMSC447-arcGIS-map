@@ -8,12 +8,12 @@ export const rolePermissions = Object.freeze({
     retryOwnNotifications: true, manageNotifications: true, sendTestEmail: true, manageAdmins: true, editFacilities: true }),
 });
 
-export function createAccess(arcgis, pool, configuredAdmins) {
+export function createAccess(arcgis, pool) {
   async function authenticate(req, res, next) {
     const token = req.get('authorization')?.match(/^Bearer (\S+)$/)?.[1];
     if (!token) throw new HttpError(401, 'Sign in with your UMBC ArcGIS account.');
     const inspector = await arcgis.inspector(token);
-    const isAdmin = configuredAdmins.has(inspector.username) || (await pool.query(
+    const isAdmin = (await pool.query(
       'SELECT is_admin FROM app_accounts WHERE org_id = $1 AND username = $2',
       [inspector.orgId, inspector.username]
     )).rows[0]?.is_admin;

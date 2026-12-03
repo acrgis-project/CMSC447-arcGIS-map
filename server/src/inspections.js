@@ -82,7 +82,7 @@ export function inspectionRoutes(pool, arcgis, photoStorageDir, inspectionEmail,
     } : null });
   });
 
-  router.get('/annual-report', annualReport(pool));
+  router.get('/annual-report', requirePermission('manageNotifications'), annualReport(pool));
   router.get('/', inspectionHistory(pool, arcgis));
 
   router.param('id', (req, res, next, id) => {

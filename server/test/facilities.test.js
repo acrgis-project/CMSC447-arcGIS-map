@@ -36,8 +36,8 @@ test('verified users read records and only authorized administrators can update 
     return { ok: true, json: async () => data };
   });
   // Application-role reads are stubbed. Use real database locks for concurrent edits.
-  const accessPool = { query: async () => ({ rows: [] }), connect: () => pool.connect() };
-  const server = createApp(accessPool, arcgis, { adminUsernames: ['owner'] }).listen(0, '127.0.0.1');
+  const accessPool = { query: async (_, values) => ({ rows: [{ is_admin: values[1] === 'owner' }] }), connect: () => pool.connect() };
+  const server = createApp(accessPool, arcgis).listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   const url = `http://127.0.0.1:${server.address().port}/api/facilities/TEST-FACILITY`;
   const request = (token, body) => fetch(url, {

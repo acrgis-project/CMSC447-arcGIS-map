@@ -45,7 +45,7 @@ export default function App() {
   const [inspectionStatusRefresh, setInspectionStatusRefresh] = useState(0);
   const access = useAppSession(connection.state === 'connected');
   const showAdmin = access.user?.role === 'administrator';
-  const view = requestedView === 'admin' && !showAdmin ? 'map' : requestedView;
+  const view = (requestedView === 'admin' || requestedView === 'reports') && !showAdmin ? 'map' : requestedView;
   const canInspect = connection.state === 'connected'
     && (inspectionPreviewEnabled || Boolean(access.user?.permissions.manageOwnInspections));
 

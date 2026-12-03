@@ -19,19 +19,9 @@ Both roles can see the existing latest-result summary for a facility. That summa
 
 ## Assign roles
 
-For the first administrator or a recovery account, set the exact ArcGIS username in the server-only `app/.env` file.
+Open **Admin > Manage admins**, enter the teammate's exact UMBC ArcGIS username and click **Add admin**. Previously signed-in inspectors also appear as suggestions. The API checks new usernames against the UMBC ArcGIS directory. Your teammate can sign in or refresh to see the Admin tab.
 
-```dotenv
-APP_ADMIN_USERNAMES=azaghab2_umbc
-```
-
-Use commas for multiple recovery accounts. Run `docker compose up -d api` after changing this setting. These accounts appear as **Managed in .env**. The older `NOTIFICATION_ADMIN_USERNAMES` setting provides a fallback when the new setting is absent.
-
-For everyday changes:
-
-1. Have the teammate open this deployment and sign in with their UMBC ArcGIS account. They start as an inspector.
-2. Open **Admin → Manage admins**, select their verified username, and choose **Add admin**. **Map → Account → Manage admins** opens the same tool. Use **Refresh list** if they just signed in.
-3. Have them refresh or switch back to their browser tab. The API enforces the saved role on their next request.
+On upgrade, migration 012 copies the old server-configured admins to PostgreSQL once. On a fresh installation, have the designated first administrator sign in, then have the deployment operator run `docker compose exec api node scripts/first-admin.js USERNAME`. The command only works when the organization has no admin yet.
 
 Use **Remove** to return a teammate to the inspector role. Another admin must change your own access. Each deployment keeps its grants in PostgreSQL across restarts. A teammate using a separate local database has a separate admin list.
 

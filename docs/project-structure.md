@@ -173,3 +173,5 @@ Failed inspection emails use the saved recipient, subject, and message. Opening 
 Migration 008 adds delivery details to `inspection_emails`: the recipient used for the latest attempt, attempt time, and delivery mode. Sent time and status stay with that record. `inspection-email.js` returns those saved values; `inspectionEmailApi.ts` types them as `EmailNotification`; `InspectionEmailStatus.tsx` shows them beside the completed inspection. Settings edits do not change old sent recipients.
 
 `gmail-mailer.js` uses Nodemailer over TLS and forces the From address to match the configured Gmail account. `verify-email.js` checks that account without sending mail. The settings panel shows the provider and setup status; it never receives the App Password.
+
+The release build uses `compose.release.yaml` and `deploy/`. The server verifies and encrypts admin sender connections in `notifications/sender-connection.js`. See the [deployment guide](deployment.md) and [release checks](release-qa.md).

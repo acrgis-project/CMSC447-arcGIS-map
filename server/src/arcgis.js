@@ -55,6 +55,14 @@ export function createArcgis(config, request = fetch) {
     return { username: user.username, name: user.fullName || user.username, orgId: user.orgId };
   }
 
+  async function memberUsername(username, token) {
+    const profile = await read('https://www.arcgis.com/sharing/rest/community/users/' + encodeURIComponent(username), token);
+    if (profile.orgId !== config.orgId || profile.username?.toLowerCase() !== username.toLowerCase()) {
+      throw new HttpError(404, 'Could not find that username in the UMBC ArcGIS organization.');
+    }
+    return profile.username;
+  }
+
   async function facilityLayer(token) {
     let url = config.layerUrl.replace(/\/$/, '');
     if (/\/FeatureServer$/i.test(url)) {
@@ -152,5 +160,5 @@ export function createArcgis(config, request = fetch) {
       throw new HttpError(422, 'ArcGIS did not accept the edit. Reload the record and check its field values and GIS editing permissions.');
     }
   }
-  return { inspector, facility, listFacilities, facilityRecord, updateFacility };
+  return { inspector, memberUsername, facility, listFacilities, facilityRecord, updateFacility };
 }

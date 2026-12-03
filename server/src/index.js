@@ -1,5 +1,6 @@
 // Start the API after PostgreSQL is ready and the initial schema is installed.
 import pg from 'pg';
+import { managedMailer } from './notifications/sender-connection.js';
 import { createApp } from './app.js';
 import { createArcgis } from './arcgis.js';
 import { installSchema } from './install-schema.js';
@@ -26,16 +27,13 @@ if (layerUrl.protocol !== 'https:' || !/\/FeatureServer(?:\/\d+)?\/?$/i.test(lay
   throw new Error('ARCGIS_LAYER_URL must be an HTTPS FeatureServer URL.');
 }
 const pool = new pg.Pool({ connectionTimeoutMillis: 5000, statement_timeout: 15000 });
-await installSchema(pool);
+await installSchema(pool, config.orgId, process.env.APP_ADMIN_USERNAMES ?? process.env.NOTIFICATION_ADMIN_USERNAMES ?? '');
 const settingsStore = createSettingsStore(pool);
-const mailer = createMailer(process.env, settingsStore);
+const mailer = managedMailer(pool, createMailer(process.env, settingsStore), process.env);
 const server = createApp(pool, createArcgis(config), {
   allowWrites: process.env.INSPECTION_PREVIEW !== 'true',
   mailer,
   settingsStore,
-  // Keep the old notification-only variable as a fallback for existing checkouts.
-  adminUsernames: (process.env.APP_ADMIN_USERNAMES ?? process.env.NOTIFICATION_ADMIN_USERNAMES ?? '')
-    .split(',').map((name) => name.trim()).filter(Boolean),
   inspectionEmail: createInspectionEmail(pool, mailer, settingsStore),
 }).listen(3001, '0.0.0.0', () => {
   console.log('Inspection API listening on port 3001');

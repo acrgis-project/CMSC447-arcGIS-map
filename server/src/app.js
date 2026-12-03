@@ -6,19 +6,18 @@ import { createAccess } from './access.js';
 import { administratorRoutes } from './administrators.js';
 import { facilityRoutes } from './facilities.js';
 
-export function createApp(pool, arcgis, { allowWrites = true, photoStorageDir = process.env.PHOTO_STORAGE_DIR || '/server/photos', inspectionEmail, mailer, settingsStore, notificationAdmins = [], adminUsernames = notificationAdmins } = {}) {
+export function createApp(pool, arcgis, { allowWrites = true, photoStorageDir = process.env.PHOTO_STORAGE_DIR || '/server/photos', inspectionEmail, mailer, settingsStore } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '32kb' }));
-  const configuredAdmins = new Set(adminUsernames);
-  const access = createAccess(arcgis, pool, configuredAdmins);
+  const access = createAccess(arcgis, pool);
   app.get('/api/session', access.authenticate, async (req, res) => {
     // Remember the verified username so an admin can select it later.
     await pool.query('INSERT INTO app_accounts (org_id, username) VALUES ($1, $2) ON CONFLICT DO NOTHING',
       [req.inspector.orgId, req.inspector.username]);
     res.json({ user: req.appUser });
   });
-  app.use('/api/administrators', administratorRoutes(pool, access, configuredAdmins));
+  app.use('/api/administrators', administratorRoutes(pool, access, arcgis));
   app.use('/api/facilities', facilityRoutes(pool, arcgis, access));
   app.use('/api/email-settings', emailSettingsRoutes(access, mailer, settingsStore));
   app.get('/api/health', async (req, res) => {

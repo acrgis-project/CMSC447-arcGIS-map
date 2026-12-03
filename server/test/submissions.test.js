@@ -19,7 +19,7 @@ test('submission validates, persists answers/notes/photos, confirms once, and up
   const pool = new pg.Pool({ options: `-c search_path=${schema}` });
   let server;
   try {
-    await installSchema(pool);
+    await installSchema(pool, 'umbc', 'admin');
     const catalog = JSON.parse(await readFile(new URL('../src/checklist-templates.json', import.meta.url), 'utf8'));
     const template = catalog.templates[0];
     const answers = { inspectionType: 'first', bmpCategory: 'retrofit', isPresent: 'yes', outcome: 'functioning' };
@@ -48,7 +48,7 @@ test('submission validates, persists answers/notes/photos, confirms once, and up
         return localMailer ? localMailer.send(message, settings) : 'test-message-id';
       },
     }, { load: async () => ({ recipientAddress: configuredRecipient }) });
-    server = createApp(pool, arcgis, { photoStorageDir, inspectionEmail, adminUsernames: ['admin'] }).listen(0, '127.0.0.1');
+    server = createApp(pool, arcgis, { photoStorageDir, inspectionEmail }).listen(0, '127.0.0.1');
     await new Promise((resolve) => server.once('listening', resolve));
     const base = `http://127.0.0.1:${server.address().port}/api/inspections`;
     async function json(method, path, body, user = 'alice') {

@@ -13,9 +13,12 @@ test('admins can manage verified teammates and revoked access takes effect on th
   const pool = new pg.Pool({ options: `-c search_path=${schema}` });
   let server;
   try {
-    await installSchema(pool);
-    const arcgis = { inspector: async username => ({ username, orgId: 'umbc' }) };
-    server = createApp(pool, arcgis, { adminUsernames: ['owner'] }).listen(0, '127.0.0.1');
+    await installSchema(pool, 'umbc', 'owner');
+    const arcgis = { memberUsername: async name => {
+      if (name === 'newperson') return 'NewPerson';
+      throw Object.assign(new Error('Unknown UMBC member'), { status: 404 });
+    }, inspector: async username => ({ username, orgId: 'umbc' }) };
+    server = createApp(pool, arcgis).listen(0, '127.0.0.1');
     await new Promise(resolve => server.once('listening', resolve));
     const base = `http://127.0.0.1:${server.address().port}/api`;
     function request(user, path, body) {
@@ -34,11 +37,15 @@ test('admins can manage verified teammates and revoked access takes effect on th
     assert.equal((await change('owner', 'elsewhere', true)).status, 404);
     for (const user of ['alice', 'bob']) assert.equal((await request(user, '/session')).status, 200);
     const list = await (await request('owner', '/administrators')).json();
-    assert.deepEqual(list, { admins: [{ username: 'owner', configured: true }], inspectors: ['alice', 'bob'] });
+    assert.deepEqual(list, { admins: [{ username: 'owner' }], inspectors: ['alice', 'bob'] });
     assert.equal((await change('owner', 'alice', 'yes')).status, 400);
     assert.equal((await change('owner', 'alice', true)).status, 204);
     assert.equal((await (await request('alice', '/session')).json()).user.role, 'administrator');
-    assert.equal((await change('alice', 'owner', false)).status, 409);
+    assert.equal((await change('alice', 'owner', false)).status, 204);
+    await installSchema(pool, 'umbc', 'owner');
+    assert.equal((await request('owner', '/administrators')).status, 403);
+    assert.equal((await change('alice', 'newperson', true)).status, 204);
+    assert.equal((await (await request('NewPerson', '/session')).json()).user.role, 'administrator');
     assert.equal((await change('alice', 'alice', false)).status, 409);
     assert.equal((await change('alice', 'bob', true)).status, 204);
     const results = await Promise.all([change('alice', 'bob', false), change('bob', 'alice', false)]);

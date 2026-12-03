@@ -4,8 +4,8 @@ import { inspectionToken } from '../inspections/inspectionApi';
 export type SystemSettings = {
   senderAddress: string; recipientAddress: string; defaultSubject: string; defaultMessage: string;
   reportTitle: string; reportFooter: string;
-  version: number; updatedBy: string | null; updatedAt: string | null; mode: 'local-test' | 'gmail';
-  ready: boolean; authenticatedSender: string | null;
+  version: number; updatedBy: string | null; updatedAt: string | null; mode: 'local-test' | 'gmail' | 'disconnected';
+  editable: boolean; verifiedAt: string | null; ready: boolean; authenticatedSender: string | null;
 };
 
 async function request(path: string, method: string, body?: unknown, signal?: AbortSignal) {
@@ -15,6 +15,7 @@ async function request(path: string, method: string, body?: unknown, signal?: Ab
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
   });
+  if (response.status === 204) return;
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) throw new Error(result?.message || 'Could not reach system settings. Try again.');
   return result;
@@ -28,4 +29,8 @@ export function saveSystemSettings(settings: SystemSettings): Promise<SystemSett
 }
 export function sendSettingsTest(): Promise<{ message: string }> {
   return request('/test', 'POST');
+}
+
+export function updateSender(credentials?: { address: string; password: string }): Promise<void> {
+  return request('/sender', credentials ? 'PUT' : 'DELETE', credentials);
 }

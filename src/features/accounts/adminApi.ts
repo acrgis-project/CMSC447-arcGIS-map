@@ -2,7 +2,7 @@
 import { inspectionToken } from '../../auth/arcgisToken';
 
 export type AdminDirectory = {
-  admins: { username: string; configured: boolean }[];
+  admins: { username: string }[];
   inspectors: string[];
 };
 
